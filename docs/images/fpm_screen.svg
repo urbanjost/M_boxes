@@ -1,40 +1,40 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="2468.0" height="672.0">
+<svg xmlns="http://www.w3.org/2000/svg" width="1586.0" height="672.0">
  <rect width="100%" height="100%" rx="6" fill="#000000"/>
  <g font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="14">
-    <text x="16.0" y="32.0" xml:space="preserve"><tspan fill="#AAAAAA">                                                                                                                                    </tspan></text>
-    <text x="16.0" y="52.0" xml:space="preserve"><tspan fill="#AAAAAA">  </tspan><tspan fill="#55FF55" font-weight="bold">fpm Interactive Workbench (Mouse + Keys)</tspan><tspan fill="#AAAAAA">                                                                                          </tspan></text>
-    <text x="16.0" y="72.0" xml:space="preserve"><tspan fill="#AAAAAA">                                                                                                                                    </tspan></text>
-    <text x="16.0" y="92.0" xml:space="preserve"><tspan fill="#AAAAAA">  ┌─ Profile ──────────────────┐                   ┌─ fpm Output (Mouse Wheel / ↑↓) ─────────────────────────────────────────────┐  </tspan></text>
-    <text x="16.0" y="112.0" xml:space="preserve"><tspan fill="#AAAAAA">  │                            │                   │ [ 25%]                   test_tui.f90                                       │  </tspan></text>
-    <text x="16.0" y="132.0" xml:space="preserve"><tspan fill="#AAAAAA">  └────────────────────────────┘                   │ + gfortran -c test/test_tui.f90 -fimplicit-none -Werror=implicit-interface  │  </tspan></text>
-    <text x="16.0" y="152.0" xml:space="preserve"><tspan fill="#AAAAAA">  ┌─ Target ───────────────────┐                   │ -ffree-form -Jbuild/gfortran_46B186824249A86E                               │  </tspan></text>
-    <text x="16.0" y="172.0" xml:space="preserve"><tspan fill="#AAAAAA">  │                            │                   │ -Ibuild/gfortran_46B186824249A86E -o                                        │  </tspan></text>
-    <text x="16.0" y="192.0" xml:space="preserve"><tspan fill="#AAAAAA">  └────────────────────────────┘                   │ build/gfortran_46B186824249A86E/M_boxes/test_test_tui.f90.o                 │  </tspan></text>
-    <text x="16.0" y="212.0" xml:space="preserve"><tspan fill="#AAAAAA">  ┌────────────────────────────────┐               │ [ 50%]                   test_tui.f90  done.                                │  </tspan></text>
-    <text x="16.0" y="232.0" xml:space="preserve"><tspan fill="#AAAAAA">  │ </tspan><tspan fill="#00AA00">☑ Verbose Output (--verbose)</tspan><tspan fill="#AAAAAA">   │               │ [ 50%]                          check                                       │  </tspan></text>
-    <text x="16.0" y="252.0" xml:space="preserve"><tspan fill="#AAAAAA">  └────────────────────────────────┘               │  + mkdir -p build/gfortran_28D735481485AC18/test/                           │  </tspan></text>
-    <text x="16.0" y="272.0" xml:space="preserve"><tspan fill="#AAAAAA">  ┌──────────────────────────────────────────────┐ │ + gfortran -fimplicit-none -Werror=implicit-interface -ffree-form           │  </tspan></text>
-    <text x="16.0" y="292.0" xml:space="preserve"><tspan fill="#AAAAAA">  │ ☐ Release Optimization (--profile release)   │ │ build/gfortran_46B186824249A86E/M_boxes/test_check.f90.o                    │  </tspan></text>
-    <text x="16.0" y="312.0" xml:space="preserve"><tspan fill="#AAAAAA">  └──────────────────────────────────────────────┘ │ build/gfortran_46B186824249A86E/M_boxes/libM_boxes.a -o                     │  </tspan></text>
-    <text x="16.0" y="332.0" xml:space="preserve"><tspan fill="#AAAAAA">                                                   │ build/gfortran_28D735481485AC18/test/check                                  │  </tspan></text>
-    <text x="16.0" y="352.0" xml:space="preserve"><tspan fill="#AAAAAA">  ┌─────────┐  ┌────────┐  ┌───────┐  </tspan><tspan fill="#FFFF55" font-weight="bold">╔═══════════╗</tspan><tspan fill="#AAAAAA">│ [ 75%]                          check  done.                                │  </tspan></text>
+    <text x="16.0" y="32.0" xml:space="preserve"><tspan fill="#AAAAAA">                                                                                     </tspan></text>
+    <text x="16.0" y="52.0" xml:space="preserve"><tspan fill="#AAAAAA">  </tspan><tspan fill="#55FF55" font-weight="bold">fpm Interactive Workbench (Mouse + Keys)</tspan><tspan fill="#AAAAAA">                                           </tspan></text>
+    <text x="16.0" y="72.0" xml:space="preserve"><tspan fill="#AAAAAA">                                                                                     </tspan></text>
+    <text x="16.0" y="92.0" xml:space="preserve"><tspan fill="#AAAAAA">  ┌─ Profile ──────────────────┐                   ┌─ fpm Output (Mouse Wheel /  ─┐  </tspan></text>
+    <text x="16.0" y="112.0" xml:space="preserve"><tspan fill="#AAAAAA">  │                            │                   │ Ready. Click a button or pr  │  </tspan></text>
+    <text x="16.0" y="132.0" xml:space="preserve"><tspan fill="#AAAAAA">  └────────────────────────────┘                   │ $ fpm test --verbose         │  </tspan></text>
+    <text x="16.0" y="152.0" xml:space="preserve"><tspan fill="#AAAAAA">  ┌─ Target ───────────────────┐                   │ &lt;INFO&gt; BUILD_NAME:           │  </tspan></text>
+    <text x="16.0" y="172.0" xml:space="preserve"><tspan fill="#AAAAAA">  │                            │                   │ build/gfortran               │  </tspan></text>
+    <text x="16.0" y="192.0" xml:space="preserve"><tspan fill="#AAAAAA">  └────────────────────────────┘                   │  &lt;INFO&gt; COMPILER:  gfortran  │  </tspan></text>
+    <text x="16.0" y="212.0" xml:space="preserve"><tspan fill="#AAAAAA">  ┌────────────────────────────────┐               │  &lt;INFO&gt; C COMPILER:  gcc     │  </tspan></text>
+    <text x="16.0" y="232.0" xml:space="preserve"><tspan fill="#AAAAAA">  │ </tspan><tspan fill="#00AA00">☑ Verbose Output (--verbose)</tspan><tspan fill="#AAAAAA">   │               │  &lt;INFO&gt; CXX COMPILER: g++    │  </tspan></text>
+    <text x="16.0" y="252.0" xml:space="preserve"><tspan fill="#AAAAAA">  └────────────────────────────────┘               │  &lt;INFO&gt; COMPILER OPTIONS:    │  </tspan></text>
+    <text x="16.0" y="272.0" xml:space="preserve"><tspan fill="#AAAAAA">  ┌──────────────────────────────────────────────┐ │  &lt;INFO&gt; C COMPILER OPTIONS:  │  </tspan></text>
+    <text x="16.0" y="292.0" xml:space="preserve"><tspan fill="#AAAAAA">  │ ☐ Release Optimization (--profile release)   │ │ &lt;INFO&gt; CXX COMPILER          │  </tspan></text>
+    <text x="16.0" y="312.0" xml:space="preserve"><tspan fill="#AAAAAA">  └──────────────────────────────────────────────┘ │ OPTIONS:                     │  </tspan></text>
+    <text x="16.0" y="332.0" xml:space="preserve"><tspan fill="#AAAAAA">                                                   │  &lt;INFO&gt; LINKER OPTIONS:      │  </tspan></text>
+    <text x="16.0" y="352.0" xml:space="preserve"><tspan fill="#AAAAAA">  ┌─────────┐  ┌────────┐  ┌───────┐  </tspan><tspan fill="#FFFF55" font-weight="bold">╔═══════════╗</tspan><tspan fill="#AAAAAA">│ &lt;INFO&gt; INCLUDE DIRECTORIES:  │  </tspan></text>
     <rect x="461.2" y="356.0" width="92.4" height="20.0" fill="#FFFF55"
 />
-    <text x="16.0" y="372.0" xml:space="preserve"><tspan fill="#AAAAAA">  │</tspan><tspan fill="#FFFFFF" font-weight="bold">[ Build ]</tspan><tspan fill="#AAAAAA">│  │</tspan><tspan fill="#FFFFFF" font-weight="bold">[ Test ]</tspan><tspan fill="#AAAAAA">│  │</tspan><tspan fill="#FFFFFF" font-weight="bold">[ Run ]</tspan><tspan fill="#AAAAAA">│  </tspan><tspan fill="#FFFF55" font-weight="bold">║</tspan><tspan fill="#000000" font-weight="bold">[ Capture ]</tspan><tspan fill="#FFFF55" font-weight="bold">║</tspan><tspan fill="#AAAAAA">│ [ 75%]                       test_tui                                       │  </tspan></text>
-    <text x="16.0" y="392.0" xml:space="preserve"><tspan fill="#AAAAAA">  └─────────┘  └────────┘  └───────┘  </tspan><tspan fill="#FFFF55" font-weight="bold">╚═══════════╝</tspan><tspan fill="#AAAAAA">│ + gfortran -fimplicit-none -Werror=implicit-interface -ffree-form           │  </tspan></text>
-    <text x="16.0" y="412.0" xml:space="preserve"><tspan fill="#AAAAAA">  ┌────────┐                                       │ build/gfortran_46B186824249A86E/M_boxes/test_test_tui.f90.o                 │  </tspan></text>
-    <text x="16.0" y="432.0" xml:space="preserve"><tspan fill="#AAAAAA">  │</tspan><tspan fill="#FFFFFF" font-weight="bold">[ Quit ]</tspan><tspan fill="#AAAAAA">│                                       │ build/gfortran_46B186824249A86E/M_boxes/libM_boxes.a -o                     │  </tspan></text>
-    <text x="16.0" y="452.0" xml:space="preserve"><tspan fill="#AAAAAA">  └────────┘                                       │ build/gfortran_28D735481485AC18/test/test_tui                               │  </tspan></text>
-    <text x="16.0" y="472.0" xml:space="preserve"><tspan fill="#AAAAAA">                                                   │ [100%]                       test_tui  done.                                │  </tspan></text>
-    <text x="16.0" y="492.0" xml:space="preserve"><tspan fill="#AAAAAA">                                                   │ [100%] Project compiled successfully.                                       │  </tspan></text>
-    <text x="16.0" y="512.0" xml:space="preserve"><tspan fill="#AAAAAA">                                                   │  + build/gfortran_28D735481485AC18/test/check                               │  </tspan></text>
-    <text x="16.0" y="532.0" xml:space="preserve"><tspan fill="#AAAAAA">                                                   │  Put some tests in here!                                                    │  </tspan></text>
-    <text x="16.0" y="552.0" xml:space="preserve"><tspan fill="#AAAAAA">                                                   │  + build/gfortran_28D735481485AC18/test/test_tui                            │  </tspan></text>
-    <text x="16.0" y="572.0" xml:space="preserve"><tspan fill="#AAAAAA">                                                   │  ALL TUI OOP TESTS PASSED.                                                 </tspan><tspan fill="#FFFF55" font-weight="bold">┃</tspan><tspan fill="#AAAAAA">│  </tspan></text>
-    <text x="16.0" y="592.0" xml:space="preserve"><tspan fill="#AAAAAA">                                                   └─────────────────────────────────────────────────────────────────────────────┘  </tspan></text>
-    <text x="16.0" y="612.0" xml:space="preserve"><tspan fill="#AAAAAA">                                                                                                                                    </tspan></text>
-    <text x="16.0" y="632.0" xml:space="preserve"><tspan fill="#AAAAAA">                                                                                                                                    </tspan></text>
+    <text x="16.0" y="372.0" xml:space="preserve"><tspan fill="#AAAAAA">  │</tspan><tspan fill="#FFFFFF" font-weight="bold">[ Build ]</tspan><tspan fill="#AAAAAA">│  │</tspan><tspan fill="#FFFFFF" font-weight="bold">[ Test ]</tspan><tspan fill="#AAAAAA">│  │</tspan><tspan fill="#FFFFFF" font-weight="bold">[ Run ]</tspan><tspan fill="#AAAAAA">│  </tspan><tspan fill="#FFFF55" font-weight="bold">║</tspan><tspan fill="#000000" font-weight="bold">[ Capture ]</tspan><tspan fill="#FFFF55" font-weight="bold">║</tspan><tspan fill="#AAAAAA">│ []                           │  </tspan></text>
+    <text x="16.0" y="392.0" xml:space="preserve"><tspan fill="#AAAAAA">  └─────────┘  └────────┘  └───────┘  </tspan><tspan fill="#FFFF55" font-weight="bold">╚═══════════╝</tspan><tspan fill="#AAAAAA">│ [100%] Project compiled      │  </tspan></text>
+    <text x="16.0" y="412.0" xml:space="preserve"><tspan fill="#AAAAAA">  ┌────────┐                                       │ successfully.                │  </tspan></text>
+    <text x="16.0" y="432.0" xml:space="preserve"><tspan fill="#AAAAAA">  │</tspan><tspan fill="#FFFFFF" font-weight="bold">[ Quit ]</tspan><tspan fill="#AAAAAA">│                                       │ +                            │  </tspan></text>
+    <text x="16.0" y="452.0" xml:space="preserve"><tspan fill="#AAAAAA">  └────────┘                                       │ build/gfortran_28D735481485  │  </tspan></text>
+    <text x="16.0" y="472.0" xml:space="preserve"><tspan fill="#AAAAAA">                                                   │ AC18/test/check              │  </tspan></text>
+    <text x="16.0" y="492.0" xml:space="preserve"><tspan fill="#AAAAAA">                                                   │  Put some tests in here!     │  </tspan></text>
+    <text x="16.0" y="512.0" xml:space="preserve"><tspan fill="#AAAAAA">                                                   │ +                            │  </tspan></text>
+    <text x="16.0" y="532.0" xml:space="preserve"><tspan fill="#AAAAAA">                                                   │ build/gfortran_28D735481485  │  </tspan></text>
+    <text x="16.0" y="552.0" xml:space="preserve"><tspan fill="#AAAAAA">                                                   │ AC18/test/test_tui           │  </tspan></text>
+    <text x="16.0" y="572.0" xml:space="preserve"><tspan fill="#AAAAAA">                                                   │  ALL TUI OOP TESTS PASSED.   │  </tspan></text>
+    <text x="16.0" y="592.0" xml:space="preserve"><tspan fill="#AAAAAA">                                                   └──────────────────────────────┘  </tspan></text>
+    <text x="16.0" y="612.0" xml:space="preserve"><tspan fill="#AAAAAA">                                                                                     </tspan></text>
+    <text x="16.0" y="632.0" xml:space="preserve"><tspan fill="#AAAAAA">                                                                                     </tspan></text>
     <text x="16.0" y="652.0" xml:space="preserve"></text>
  </g>
 </svg>
