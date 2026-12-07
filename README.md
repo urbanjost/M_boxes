@@ -1,4 +1,4 @@
-# M_boxes (`tui_oop`)
+# M_boxes
 
 ![fpm_gui snapshot](docs/images/fpm_screen.svg)
 
@@ -28,7 +28,7 @@ M_boxes = { git = "https://github.com" }
 
 ```fortran
 program demo
-    use tui_oop
+    use M_boxes
     implicit none
 
     type(screen_t), target :: app

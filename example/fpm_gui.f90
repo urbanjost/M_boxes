@@ -8,7 +8,7 @@ program fpm_gui
 !`textlog_t` pane.
 
     use, intrinsic :: iso_fortran_env, only: output_unit
-    use tui_oop
+    use M_boxes
     implicit none
 
     type(screen_t), target :: app

@@ -5,7 +5,7 @@
 ! radio selection, dropdown overlays, live progress updates, and ANSI
 ! capture—using zero ucs4_ prefixes and zero manual coordinate math:
 program showcase
-   use tui_oop
+   use M_boxes
    implicit none
 
    type(screen_t), target :: app

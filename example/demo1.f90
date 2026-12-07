@@ -1,5 +1,5 @@
 program demo1
-    use tui_oop
+    use M_boxes
     implicit none
 
     type(screen_t)      :: app

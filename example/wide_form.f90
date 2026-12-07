@@ -3,7 +3,7 @@
 ! (both vertical |PageUp|/|PageDown| and horizontal |Shift+Left|/|
 ! Shift+Right|, plus |Tab| focus-following across columns and rows). 
 program wide_form
-   use tui_oop
+   use M_boxes
    implicit none
 
    type(screen_t), target :: app
