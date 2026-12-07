@@ -1,5 +1,5 @@
 program test_tui
-   use tui_oop
+   use M_boxes
    implicit none
 
    logical :: callback_fired = .false.
