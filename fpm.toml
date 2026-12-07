@@ -1,0 +1,8 @@
+name = "M_boxes"
+version = "0.1.0"
+license = "MIT"
+author = "John S. Urban"
+maintainer = "urbanjost@comcast.net"
+copyright = "Copyright 2026, John S. Urban"
+description = "Zero-dependency ISO_10646 Object-Oriented Fortran TUI widget library"
+

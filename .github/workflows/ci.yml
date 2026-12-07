@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  build-and-test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install gfortran and fpm (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gfortran curl
+          curl -L https://github.com -o fpm
+          chmod +x fpm
+          sudo mv fpm /usr/local/bin/
+
+      - name: Install gfortran and fpm (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          brew install gcc fpm
+
+      - name: Build library and examples
+        run: fpm build --examples
+
+      - name: Run unit tests
+        run: fpm test

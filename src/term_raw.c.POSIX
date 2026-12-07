@@ -1,0 +1,87 @@
+/*
+2. C Terminal, Signal & Mouse Helper (|src/term_raw.c|)
+Save this in |src/term_raw.c| (no changes needed from before, as ANSI
+SGR mouse reporting is enabled via escape sequences in Fortran): 
+
+ Clear IXON on raw.c_iflag inside enable_raw_mode() so both Ctrl+S (19)
+and Ctrl+Q (17) pass cleanly through to read_key_byte():
+
+*/
+#include <termios.h>
+#include <unistd.h>
+#include <sys/select.h>
+#include <sys/ioctl.h>
+#include <signal.h>
+#include <errno.h>
+
+static struct termios orig_termios;
+static volatile sig_atomic_t resized_flag = 0;
+
+static void handle_sigwinch(int sig) {
+    (void)sig;
+    resized_flag = 1;
+}
+
+void enable_raw_mode(void) {
+    tcgetattr(STDIN_FILENO, &orig_termios);
+    struct termios raw = orig_termios;
+    raw.c_iflag &= ~(IXON);          /* Disable Ctrl+S / Ctrl+Q flow control */
+    raw.c_lflag &= ~(ECHO | ICANON);
+    raw.c_cc[VMIN] = 1;
+    raw.c_cc[VTIME] = 0;
+    tcsetattr(STDIN_FILENO, TCSAFLUSH, &raw);
+
+    struct sigaction sa;
+    sa.sa_handler = handle_sigwinch;
+    sigemptyset(&sa.sa_mask);
+    sa.sa_flags = 0;
+    sigaction(SIGWINCH, &sa, NULL);
+}
+
+void disable_raw_mode(void) {
+    tcsetattr(STDIN_FILENO, TCSAFLUSH, &orig_termios);
+}
+
+void get_term_size(int *rows, int *cols) {
+    struct winsize ws;
+    if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &ws) == 0 && ws.ws_row > 0 && ws.ws_col > 0) {
+        *rows = (int)ws.ws_row;
+        *cols = (int)ws.ws_col;
+    } else {
+        *rows = 24;
+        *cols = 80;
+    }
+}
+
+int read_key_byte(int timeout_ms) {
+    if (resized_flag) {
+        resized_flag = 0;
+        return -2;
+    }
+
+    fd_set fds;
+    FD_ZERO(&fds);
+    FD_SET(STDIN_FILENO, &fds);
+
+    struct timeval tv;
+    struct timeval *tv_ptr = NULL;
+    if (timeout_ms >= 0) {
+        tv.tv_sec = timeout_ms / 1000;
+        tv.tv_usec = (timeout_ms % 1000) * 1000;
+        tv_ptr = &tv;
+    }
+
+    int ret = select(STDIN_FILENO + 1, &fds, NULL, NULL, tv_ptr);
+    if (ret < 0) {
+        if (errno == EINTR && resized_flag) {
+            resized_flag = 0;
+            return -2;
+        }
+        return -1;
+    }
+    if (ret == 0) return -1;
+
+    unsigned char c;
+    if (read(STDIN_FILENO, &c, 1) == 1) return (int)c;
+    return -1;
+}
