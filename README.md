@@ -1,6 +1,10 @@
 # M_boxes (`tui_oop`)
 
-A zero-dependency, pure Fortran 2008 (`ISO_10646` UCS-4) Object-Oriented Text User Interface (TUI) widget framework with cross-platform POSIX and Windows 10/11 Virtual Terminal support.
+![fpm_gui snapshot](doc/images/fpm_screen.svg)
+
+A zero-dependency, pure Fortran 2008 (`ISO_10646` UCS-4) Object-Oriented
+Text User Interface (TUI) widget framework with cross-platform POSIX
+and Windows 10/11 Virtual Terminal support.
 
 ## Features
 
