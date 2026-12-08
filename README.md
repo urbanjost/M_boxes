@@ -83,6 +83,44 @@ end program demo
 | `Label: [==== 60% ====]` | `progressbar_t` | `app%set_progress("label", 0.75)` |
 | `Title: [[ 6 rows ]]` | Word-wrapped `textlog_t` | `app%log_append("title", "msg")` |
 | `< Btn 1 >  < Btn 2 >` | Row of `button_t` widgets | `app%bind_button("btn 1", sub)` |
+|## Event Callbacks & Interfaces
+
+`M_boxes` exports four `abstract interface` definitions so user code can write strongly-typed event handlers and custom widget helper wrappers:
+
+| Interface | Used By | Signature |
+| :--- | :--- | :--- |
+| `button_callback_iface` | `button_t%on_click`, `app%bind_button(...)` | `subroutine ()` |
+| `checkbox_callback_iface` | `checkbox_t%on_toggle` | `subroutine (checked)` (`logical, intent(in)`) |
+| `select_callback_iface` | `radiogroup_t%on_change`, `dropdown_t%on_change` | `subroutine (selected_idx, selected_text)` (`integer`, `character(kind=ucs4, len=*)`) |
+| `resize_callback_iface` | `screen_t%on_resize` | `subroutine (rows, cols)` (`integer, intent(in)`) |
+
+## Built-In Keyboard & Viewport Controls
+
+| Key / Input | Action |
+| :--- | :--- |
+| `Tab` | Cycle focus to the next focusable widget |
+| `Enter` / `Space` | Activate button, toggle checkbox, or expand/collapse dropdown |
+| `Arrow Keys` | Move cursor in `inputbox_t`, change selection in `radiogroup_t`/`dropdown_t`, or scroll `textlog_t` |
+| `PageUp` / `PageDown` | Scroll the 2D virtual canvas vertically when widgets extend past terminal height |
+| `Shift+Left` / `Shift+Right` | Scroll the 2D virtual canvas horizontally |
+| `Mouse Click / Wheel` | Focus and activate widgets directly, or scroll `textlog_t` and the viewport |
+| `Ctrl+S` | Save a full-canvas ANSI screenshot to `tui_capture.ansi` |
+| `Esc` / `Ctrl+Q` | Exit `app%run_loop()` and restore standard terminal mode |
+
+## Switching Between TUI Mode and Plain Terminal Mode
+
+`app%run_loop()` cleanly restores terminal cooked mode, disables mouse tracking, and shows the cursor whenever `app%quit()` is called. To run interactive shell commands or standard Fortran `read`/`write` I/O mid-session and return to the TUI:
+
+```fortran
+do
+   run_shell = .false.
+   call app%run_loop()          ! Enters raw TUI mode
+   if (.not. run_shell) exit    ! User pressed Esc, Ctrl+Q, or Quit
+
+   ! Now in standard cooked terminal mode:
+   call execute_command_line("ls -la", wait=.true.)
+end do
+```
 
 ## Running Examples and Tests
 
@@ -95,5 +133,3 @@ fpm run --example fpm_gui
           o John S. Urban
           o *Google Gemini* — Assistance with debugging, and particularly with updating
             the OOP structure and template pattern rendering as adopted from M_fixedform.
-            
-

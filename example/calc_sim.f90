@@ -1,17 +1,9 @@
-! *A complete clickable pocket-calculator simulator (|example/
-! calc_sim.f90|)* built with |M_boxes|. It uses |button_t| grids for mouse
-! and keyboard clicks (|0–9|, |+|, |-|, |*|, |/|, |.|, |=|, |C|), a right-
-! aligned |textbox_t| LCD readout, and a |textlog_t| history tape. 
-!
+!> Interactive clickable pocket-calculator simulator demonstrating
+!  button grids, SGR mouse clicks, dynamic textbox updates, and textlog tape.
 program calc_sim
    use, intrinsic :: iso_fortran_env, only: real64
    use M_boxes
    implicit none
-
-   abstract interface
-      subroutine calc_cb_iface()
-      end subroutine calc_cb_iface
-   end interface
 
    type(screen_t), target :: app
    type(textbox_t) :: display_box, title_box
@@ -74,7 +66,7 @@ contains
    subroutine add_key(r, c, lbl, cb, color)
       integer, intent(in) :: r, c
       character(len=*), intent(in) :: lbl
-      procedure(calc_cb_iface) :: cb
+      procedure(button_callback_iface) :: cb
       integer, intent(in), optional :: color
       type(button_t) :: btn
       integer :: fg
@@ -88,7 +80,7 @@ contains
    subroutine add_wide_key(r, c, w, lbl, cb, color)
       integer, intent(in) :: r, c, w
       character(len=*), intent(in) :: lbl
-      procedure(calc_cb_iface) :: cb
+      procedure(button_callback_iface) :: cb
       integer, intent(in) :: color
       type(button_t) :: btn
 
@@ -223,7 +215,6 @@ contains
       else
          write(s, '(F20.8)') x
          s = adjustl(s)
-         ! Strip trailing zeros after decimal point
          if (index(s, ".") > 0) then
             k = len_trim(s)
             do while (k > 1 .and. s(k:k) == "0")
