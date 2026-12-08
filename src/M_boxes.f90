@@ -2051,16 +2051,20 @@ subroutine screen_render(this)
       end do
    end do
 end subroutine screen_render
+
 subroutine screen_quit(this)
    class(screen_t), intent(inout) :: this
    this%running = .false.
 end subroutine screen_quit
+
 subroutine screen_run_loop(this)
    class(screen_t), intent(inout) :: this
    integer :: key, i
    integer(c_int) :: r, c
    type(mouse_event_t) :: mev
    logical :: handled, hit
+   ! Force a full initial render whenever run_loop() is entered or re-entered
+   if (allocated(this%prev_buf%cells)) deallocate(this%prev_buf%cells)
    open(unit=output_unit, encoding='UTF-8')
    call enable_raw_mode()
    write(output_unit, '(A, "[?1000h", A, "[?1006h")', advance='no') ESC, ESC
@@ -2142,3 +2146,4 @@ subroutine screen_run_loop(this)
    write(output_unit, '(A, "[2J", A, "[H", A, "[?25h")') ESC, ESC, ESC
 end subroutine screen_run_loop
 end module M_boxes
+
