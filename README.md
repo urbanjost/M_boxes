@@ -37,7 +37,7 @@ Add `M_boxes` to your `fpm.toml`:
 
 ```toml
 [dependencies]
-M_boxes = { git = "https://github.com" }
+M_boxes = { git = "https://github.com/urbanjost/M_boxes" }
 ```
 
 ### Declarative Form Example
