@@ -1,6 +1,6 @@
 # M_boxes
 
-![fpm_gui snapshot](docs/images/fpm_screen.svg)
+![fpm_gui snapshot](docs/images/fpm_screen.png)
 
 A zero-dependency, pure Fortran 2008 (`ISO_10646` UCS-4) Object-Oriented
 Text User Interface (TUI) widget framework with cross-platform POSIX
