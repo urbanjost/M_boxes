@@ -8,12 +8,28 @@ and Windows 10/11 Virtual Terminal support.
 
 ## Features
 
-* **7 Polymorphic Widgets**: `textbox_t`, `inputbox_t`, `button_t`, `checkbox_t`, `radiogroup_t`, `dropdown_t`, and `textlog_t`, plus `progressbar_t`.
-* **Declarative ASCII/UTF-8 Form Blueprints**: Build complete interactive interfaces from plain text layouts via `screen%load_form(...)`.
-* **Full UTF-8 Support**: Internal `ISO_10646` (`kind=4`) representation with standard-conforming `utf8_to_ucs4` and `ucs4_to_utf8` converters—no compiler-specific charset flags required.
-* **Viewport & Input Scrolling**: Automatic focus-following viewport panning (`PageUp`/`PageDown`/wheel) for forms larger than the terminal, plus horizontal panning (`◂`/`▸`) in input boxes and word-aligned wrapping in text boxes and logs.
-* **Flicker-Free Diff Rendering & ANSI Capture**: Cell-by-cell terminal updates plus `screen%dump_ansi("file.ansi")` for SVG/HTML conversion (`ansi2html`).
-* **Mouse & Resize Support**: SGR extended mouse clicks/scroll wheel (`\e[?1006h`) and `SIGWINCH` / Windows console resize handling.
+* **7 Polymorphic Widgets**: `textbox_t`, `inputbox_t`, `button_t`,
+`checkbox_t`, `radiogroup_t`, `dropdown_t`, and `textlog_t`, plus
+`progressbar_t`.
+
+* **Declarative ASCII/UTF-8 Form Blueprints**: Build complete interactive
+interfaces from plain text layouts via `screen%load_form(...)`.
+
+* **Full UTF-8 Support**: Internal `ISO_10646` (`kind=4`) representation
+with standard-conforming `utf8_to_ucs4` and `ucs4_to_utf8` converters—no
+compiler-specific charset flags required.
+
+* **Viewport & Input Scrolling**: Automatic focus-following viewport
+panning (`PageUp`/`PageDown`/wheel) for forms larger than the terminal,
+plus horizontal panning (`◂`/`▸`) in input boxes and word-aligned
+wrapping in text boxes and logs.
+
+* **Flicker-Free Diff Rendering & ANSI Capture**: Cell-by-cell terminal
+updates plus `screen%dump_ansi("file.ansi")` for SVG/HTML conversion
+(`ansi2html`).
+
+* **Mouse & Resize Support**: SGR extended mouse clicks/scroll wheel
+(`\e[?1006h`) and `SIGWINCH` / Windows console resize handling.
 
 ## Quick Start with `fpm`
 
@@ -75,3 +91,9 @@ fpm test
 fpm run --example showcase
 fpm run --example fpm_gui
 ```
+### *Acknowledgments
+          o John S. Urban
+          o *Google Gemini* — Assistance with debugging, and particularly with updating
+            the OOP structure and template pattern rendering as adopted from M_fixedform.
+            
+
