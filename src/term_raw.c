@@ -47,7 +47,10 @@ void enable_raw_mode(void) {
     SetConsoleCP(CP_UTF8);
 
     /* Enable ANSI VT sequences on stdout */
-    DWORD outMode = origOutMode | ENABLE_VIRTUAL_TERMINAL_PROCESSING;
+#ifndef DISABLE_NEWLINE_AUTO_RETURN
+#define DISABLE_NEWLINE_AUTO_RETURN 0x0008
+#endif
+    DWORD outMode = origOutMode | ENABLE_VIRTUAL_TERMINAL_PROCESSING | DISABLE_NEWLINE_AUTO_RETURN;
     SetConsoleMode(hOut, outMode);
 
     /* Raw input + VT input sequences (converts arrows & SGR mouse to ESC[...) */
