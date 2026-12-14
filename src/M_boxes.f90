@@ -16,6 +16,7 @@ module M_boxes
    public :: button_callback_iface, checkbox_callback_iface
    public :: select_callback_iface, resize_callback_iface
    public :: key_callback_iface, wheel_callback_iface
+   public :: get_term_size
 
    character(kind=ucs4, len=1), parameter :: ESC = char(27, kind=ucs4)
 
@@ -2345,16 +2346,12 @@ contains
          if (.not. handled .and. associated(this%on_key)) then
             call this%on_key(key, handled)
          end if
-!##################################
 ! for Row 1 command line (|/cmd/|) to update only when a field is completed/exited
 !         if (.not. handled .and. associated(this%on_key)) then
-!            call this%on_key(key, handled)
-!         end if
 ! for Row 1 command line (|/cmd/|) to update live on *every single keystroke*
          if (associated(this%on_key)) then
             call this%on_key(key, handled)
          end if
-!##################################
       end do
       write(output_unit, '(A, "[?1006l", A, "[?1000l")', advance='no') ESC, ESC
       call disable_raw_mode()
