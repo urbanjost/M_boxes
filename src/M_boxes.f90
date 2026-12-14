@@ -842,13 +842,13 @@ contains
       logical, intent(out) :: handled
       integer :: rel_col
       handled = .false.
+      if (.not. allocated(this%value)) this%value = ucs4_""
       if (mev%pressed .and. mev%button == 0) then
          rel_col = mev%col - (this%col + 2) + this%scroll_offset
          this%cursor_pos = max(0, min(len(this%value), rel_col))
          handled = .true.
       end if
    end subroutine inputbox_handle_mouse
-
 
 
    subroutine inputbox_draw(this, buf)
@@ -900,11 +900,12 @@ contains
 
       this%row = row; this%col = col; this%width = width; this%height = 3
       this%label = label; this%focusable = .true.
+      this%on_click => null()
+      this%on_focus => null()
       if (present(on_click)) this%on_click => on_click
       if (present(fg_color)) this%fg_color = fg_color
       if (present(id)) this%id = id
    end subroutine button_init_ucs4
-
 
 
    subroutine button_init_ascii(this, row, col, width, label, on_click, fg_color, id)
@@ -989,11 +990,12 @@ contains
 
       this%row = row; this%col = col; this%width = width; this%height = 3
       this%label = label; this%checked = checked; this%focusable = .true.
+      this%on_toggle => null()
+      this%on_focus  => null()
       if (present(on_toggle)) this%on_toggle => on_toggle
       if (present(fg_color)) this%fg_color = fg_color
       if (present(id)) this%id = id
    end subroutine checkbox_init_ucs4
-
 
 
    subroutine checkbox_init_ascii(this, row, col, width, label, checked, on_toggle, fg_color, id)
@@ -1074,13 +1076,14 @@ contains
       logical, intent(in), optional                     :: word_wrap
       character(kind=ucs4, len=*), intent(in), optional :: id
 
+      call this%clear()
       this%row = row; this%col = col; this%width = width; this%height = height
       this%title = title; this%focusable = .true.
+      this%on_focus => null()
       if (present(fg_color)) this%fg_color = fg_color
       if (present(word_wrap)) this%word_wrap = word_wrap
       if (present(id)) this%id = id
    end subroutine textlog_init_ucs4
-
 
 
    subroutine textlog_init_ascii(this, row, col, width, height, title, fg_color, word_wrap, id)
@@ -1272,8 +1275,11 @@ contains
       this%row = row; this%col = col; this%width = width
       this%title = title; this%focusable = .true.
       this%horizontal = .false.
+      this%on_change => null()
+      this%on_focus  => null()
       if (present(horizontal)) this%horizontal = horizontal
       this%height = merge(3, n + 2, this%horizontal)
+      if (allocated(this%options)) deallocate(this%options)
       allocate(this%options(n))
       do i = 1, n
          this%options(i)%text = trim(options(i))
@@ -1284,7 +1290,6 @@ contains
       if (present(fg_color)) this%fg_color = fg_color
       if (present(id)) this%id = id
    end subroutine rg_init_ucs4
-
 
    subroutine rg_init_ascii(this, row, col, width, title, options, selected, horizontal, on_change, fg_color, id)
       class(radiogroup_t), intent(inout) :: this
@@ -1402,6 +1407,10 @@ contains
       n = size(options)
       this%row = row; this%col = col; this%width = width; this%height = 3
       this%title = title; this%focusable = .true.
+      this%expanded  = .false.
+      this%on_change => null()
+      this%on_focus  => null()
+      if (allocated(this%options)) deallocate(this%options)
       allocate(this%options(n))
       do i = 1, n
          this%options(i)%text = trim(options(i))
@@ -1922,8 +1931,12 @@ contains
       character(kind=ucs4, len=*), intent(in) :: s
       character(kind=ucs4, len=64), allocatable, intent(out) :: opts(:)
       integer, intent(out) :: n_opts
-      integer :: pos, bar_pos
-      allocate(opts(16))
+      integer :: pos, bar_pos, k, max_items
+      max_items = 1
+      do k = 1, len(s)
+         if (s(k:k) == ucs4_"|") max_items = max_items + 1
+      end do
+      allocate(opts(max_items))
       n_opts = 0; pos = 1
       do
          bar_pos = index(s(pos:), ucs4_"|")
@@ -1943,9 +1956,15 @@ contains
       character(kind=ucs4, len=*), intent(in) :: line
       character(kind=ucs4, len=64), allocatable, intent(out) :: opts(:)
       integer, intent(out) :: n_opts, selected_idx
-      integer :: pos, p_on, p_off, p_cur, p_next, p_next2
+      integer :: pos, p_on, p_off, p_cur, p_next, p_next2, k, max_items
       logical :: is_on
-      allocate(opts(16))
+      max_items = 1
+      do k = 1, len(line) - 2
+         if (line(k:k+2) == ucs4_"(o)" .or. line(k:k+2) == ucs4_"( )") then
+            max_items = max_items + 1
+         end if
+      end do
+      allocate(opts(max_items))
       n_opts = 0; selected_idx = 1; pos = 1
       do
          p_on = index(line(pos:), ucs4_"(o)")
@@ -2243,18 +2262,17 @@ contains
       this%running = .false.
    end subroutine screen_quit
 
-
    subroutine screen_run_loop(this)
       class(screen_t), intent(inout) :: this
-      integer :: key, i, env_len
-      integer(c_int) :: r, c
-      type(mouse_event_t) :: mev
-      logical :: handled, hit
+      integer                        :: key, i, env_len
+      integer(c_int)                 :: r, c
+      type(mouse_event_t)            :: mev
+      logical                        :: handled, hit
       call get_environment_variable('NO_COLOR', length=env_len)
       if (env_len > 0) this%monochrome = .true.
       call get_environment_variable('M_BOXES_MONO', length=env_len)
       if (env_len > 0) this%monochrome = .true.
-! Force a full initial render whenever run_loop() is entered or re-entered
+      ! Force a full initial render whenever run_loop() is entered or re-entered
       if (allocated(this%prev_buf%cells)) deallocate(this%prev_buf%cells)
       open(unit=output_unit, encoding='UTF-8')
       call enable_raw_mode()
@@ -2343,12 +2361,6 @@ contains
          if (this%focused_idx > 0) then
             call this%widgets(this%focused_idx)%item%handle_key(key, handled)
          end if
-         if (.not. handled .and. associated(this%on_key)) then
-            call this%on_key(key, handled)
-         end if
-! for Row 1 command line (|/cmd/|) to update only when a field is completed/exited
-!         if (.not. handled .and. associated(this%on_key)) then
-! for Row 1 command line (|/cmd/|) to update live on *every single keystroke*
          if (associated(this%on_key)) then
             call this%on_key(key, handled)
          end if
