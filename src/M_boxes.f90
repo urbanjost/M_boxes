@@ -1,6 +1,6 @@
 module M_boxes
    use, intrinsic :: iso_c_binding
-   use, intrinsic :: iso_fortran_env, only: output_unit
+   use, intrinsic :: iso_fortran_env, only: output_unit, error_unit
    implicit none
    private
 
@@ -73,6 +73,9 @@ module M_boxes
    integer, parameter :: COLOR_CYAN    = 36
    integer, parameter :: COLOR_WHITE   = 37
 
+   logical, save, public :: global_monochrome = .false.
+   logical, save, private :: mono_env_checked = .false.
+
    type :: ucs4_item_t
       character(kind=ucs4, len=:), allocatable :: text
    end type ucs4_item_t
@@ -109,8 +112,6 @@ module M_boxes
       subroutine button_callback_iface()
       end subroutine button_callback_iface
 
-
-
       !> Callback signature for `checkbox_t%on_toggle`.
       subroutine checkbox_callback_iface(checked)
          logical, intent(in) :: checked !! New toggle state
@@ -141,19 +142,18 @@ module M_boxes
          logical, intent(out) :: handled
       end subroutine wheel_callback_iface
 
-
    end interface
 
    interface
       subroutine enable_raw_mode() bind(C, name="enable_raw_mode")
       end subroutine enable_raw_mode
 
-
-
       subroutine disable_raw_mode() bind(C, name="disable_raw_mode")
       end subroutine disable_raw_mode
 
-
+      integer(c_int) function stdout_is_tty() bind(C, name="stdout_is_tty")
+         import :: c_int
+      end function stdout_is_tty
 
       subroutine get_term_size(rows, cols) bind(C, name="get_term_size")
          import :: c_int
@@ -166,7 +166,6 @@ module M_boxes
          import :: c_int
          integer(c_int), value :: timeout_ms
       end function read_key_byte
-
 
    end interface
 
@@ -199,8 +198,6 @@ module M_boxes
          class(widget_t), intent(in) :: this
          type(screen_buf_t), intent(inout) :: buf
       end subroutine draw_interface
-
-
    end interface
 
    type, extends(widget_t) :: textbox_t
@@ -229,8 +226,10 @@ module M_boxes
       procedure :: handle_mouse => inputbox_handle_mouse
       procedure :: draw => inputbox_draw
    end type inputbox_t
+
    type, extends(widget_t) :: button_t
       character(kind=ucs4, len=:), allocatable :: label
+      logical :: brackets = .true.
       procedure(button_callback_iface), pointer, nopass :: on_click => null()
    contains
       procedure, private :: init_ucs4 => button_init_ucs4
@@ -240,6 +239,7 @@ module M_boxes
       procedure :: handle_mouse => button_handle_mouse
       procedure :: draw => button_draw
    end type button_t
+
    type, extends(widget_t) :: checkbox_t
       character(kind=ucs4, len=:), allocatable :: label
       logical :: checked = .false.
@@ -252,6 +252,7 @@ module M_boxes
       procedure :: handle_mouse => checkbox_handle_mouse
       procedure :: draw => checkbox_draw
    end type checkbox_t
+
    type, extends(widget_t) :: textlog_t
       type(ucs4_item_t), allocatable :: lines(:)
       integer :: scroll_offset = 0
@@ -268,6 +269,7 @@ module M_boxes
       procedure :: handle_mouse => textlog_handle_mouse
       procedure :: draw => textlog_draw
    end type textlog_t
+
    type, extends(widget_t) :: progressbar_t
       real, private :: progress = 0.0
    contains
@@ -277,6 +279,7 @@ module M_boxes
       procedure :: set_progress => pb_set_progress
       procedure :: draw => pb_draw
    end type progressbar_t
+
    type, extends(widget_t) :: radiogroup_t
       type(ucs4_item_t), allocatable :: options(:)
       integer :: selected = 1
@@ -290,6 +293,7 @@ module M_boxes
       procedure :: handle_mouse => rg_handle_mouse
       procedure :: draw => rg_draw
    end type radiogroup_t
+
    type, extends(widget_t) :: dropdown_t
       type(ucs4_item_t), allocatable :: options(:)
       integer :: selected = 1
@@ -304,15 +308,18 @@ module M_boxes
       procedure :: handle_mouse => dd_handle_mouse
       procedure :: draw => dd_draw
    end type dropdown_t
+
    type :: widget_holder_t
       class(widget_t), allocatable :: item
    end type widget_holder_t
+
 !> Polymorphic screen manager with 2D viewport scrolling, diff rendering, and ANSI export.
    type :: screen_t
       type(widget_holder_t), allocatable :: widgets(:)
       integer :: focused_idx = 0
       integer :: term_rows = 24, term_cols = 80
       integer :: view_row = 0, view_col = 0
+      integer :: ui_unit = output_unit
       logical :: running = .false.
       logical :: monochrome = .false.
       type(screen_buf_t) :: curr_buf, prev_buf
@@ -963,7 +970,11 @@ contains
       inner_w = this%width - 2
       if (inner_w <= 2) return
 
-      text_out = ucs4_"[ " // this%label // ucs4_" ]"
+      if (this%brackets) then
+         text_out = ucs4_"[ " // this%label // ucs4_" ]"
+      else
+         text_out = this%label
+      end if
       if (len(text_out) > inner_w) text_out = text_out(1:inner_w)
       pad = max(0, (inner_w - len(text_out)) / 2)
 
@@ -975,7 +986,6 @@ contains
             fg=this%fg_color, bg=this%bg_color, bold=.true.)
       end if
    end subroutine button_draw
-
 
 
    ! --- Checkbox ---
@@ -1623,15 +1633,14 @@ contains
       end do
    end subroutine screen_compose
 
-
    subroutine screen_flush_unit(this, unit_num, full_redraw)
       class(screen_t), intent(inout) :: this
-      integer, intent(in) :: unit_num
-      logical, intent(in) :: full_redraw
-      integer :: r, c, vr, vc, out_rows, out_cols, max_vr, max_vc
-      integer :: last_r, last_c, cur_fg, cur_bg, b_code, inv_code, actual_bg, thumb_pos
-      logical :: cur_bold, cur_inv, need_diff, changed, attr_changed
-      type(cell_t) :: cell, prev_cell
+      integer, intent(in)            :: unit_num
+      logical, intent(in)            :: full_redraw
+      integer                        :: r, c, vr, vc, out_rows, out_cols, max_vr, max_vc
+      integer                        :: last_r, last_c, cur_fg, cur_bg, b_code, inv_code, actual_bg, thumb_pos
+      logical                        :: cur_bold, cur_inv, need_diff, changed, attr_changed
+      type(cell_t)                   :: cell, prev_cell
       if (full_redraw) then
          out_rows = this%curr_buf%rows
          out_cols = this%curr_buf%cols
@@ -1691,7 +1700,7 @@ contains
             if (attr_changed) then
                b_code = merge(1, 0, cell%bold)
                inv_code = merge(7, 27, cell%inverse)
-               if (this%monochrome) then
+               if (this%monochrome .or. global_monochrome) then
                   write(unit_num, '(A, "[", I0, ";", I0, ";39;49m")', advance='no') &
                      ESC, b_code, inv_code
                else
@@ -1715,7 +1724,6 @@ contains
       write(unit_num, '(A, "[0m")', advance='no') ESC
       flush(unit_num)
    end subroutine screen_flush_unit
-
 
 !> Writes the full virtual screen canvas with ANSI SGR escape sequences and
 !> UTF-8 box-drawing characters to |filename| for HTML or SVG conversion.
@@ -2235,13 +2243,12 @@ contains
       end do
    end subroutine screen_cycle_focus
 
-
    subroutine screen_render(this)
       class(screen_t), intent(inout) :: this
       integer :: r, c, vr, vc
-      write(output_unit, '(A, "[?25l")', advance='no') ESC
+      write(this%ui_unit, '(A, "[?25l")', advance='no') ESC
       call this%compose()
-      call this%flush_unit(output_unit, full_redraw=.false.)
+      call this%flush_unit(this%ui_unit, full_redraw=.false.)
       call this%prev_buf%resize(this%term_rows, this%term_cols)
       do r = 1, this%term_rows
          vr = r + this%view_row
@@ -2268,15 +2275,22 @@ contains
       integer(c_int)                 :: r, c
       type(mouse_event_t)            :: mev
       logical                        :: handled, hit
-      call get_environment_variable('NO_COLOR', length=env_len)
-      if (env_len > 0) this%monochrome = .true.
-      call get_environment_variable('M_BOXES_MONO', length=env_len)
-      if (env_len > 0) this%monochrome = .true.
+
+      if (.not. mono_env_checked) then
+         call get_environment_variable('NO_COLOR', length=env_len)
+         if (env_len > 0) global_monochrome = .true.
+         call get_environment_variable('M_BOXES_MONO', length=env_len)
+         if (env_len > 0) global_monochrome = .true.
+         mono_env_checked = .true.
+      end if
+      this%monochrome = global_monochrome
+
       ! Force a full initial render whenever run_loop() is entered or re-entered
       if (allocated(this%prev_buf%cells)) deallocate(this%prev_buf%cells)
-      open(unit=output_unit, encoding='UTF-8')
+      this%ui_unit = merge(output_unit, error_unit, stdout_is_tty() /= 0)
+      open(unit=this%ui_unit, encoding='UTF-8')
       call enable_raw_mode()
-      write(output_unit, '(A, "[?1000h", A, "[?1006h")', advance='no') ESC, ESC
+      write(this%ui_unit, '(A, "[?1000h", A, "[?1006h")', advance='no') ESC, ESC
       call get_term_size(r, c)
       this%term_rows = int(r); this%term_cols = int(c)
       if (associated(this%on_resize)) call this%on_resize(this%term_rows, this%term_cols)
@@ -2292,11 +2306,14 @@ contains
             cycle
          end if
          if (key == KEY_ESC .or. key == 17) exit
-         if (key == 12) then ! Ctrl+L -> Toggle monochrome / color and redraw
-            this%monochrome = .not. this%monochrome
+
+         if (key == 12) then ! Ctrl+L -> Toggle global monochrome / color and redraw
+            global_monochrome = .not. global_monochrome
+            this%monochrome = global_monochrome
             if (allocated(this%prev_buf%cells)) deallocate(this%prev_buf%cells)
             cycle
          end if
+
          if (key == 19) then ! Ctrl+S -> Save full virtual canvas ANSI screenshot
             call save_numbered_capture(this)
             cycle
@@ -2361,20 +2378,21 @@ contains
          if (this%focused_idx > 0) then
             call this%widgets(this%focused_idx)%item%handle_key(key, handled)
          end if
-         if (associated(this%on_key)) then
+         if (.not. handled .and. associated(this%on_key)) then
             call this%on_key(key, handled)
          end if
       end do
-      write(output_unit, '(A, "[?1006l", A, "[?1000l")', advance='no') ESC, ESC
+      write(this%ui_unit, '(A, "[?1006l", A, "[?1000l")', advance='no') ESC, ESC
       call disable_raw_mode()
-      write(output_unit, '(A, "[2J", A, "[H", A, "[?25h")') ESC, ESC, ESC
+      write(this%ui_unit, '(A, "[2J", A, "[H", A, "[?25h")') ESC, ESC, ESC
    end subroutine screen_run_loop
+
 
    subroutine save_numbered_capture(scr)
       class(screen_t), intent(inout) :: scr
-      character(len=32) :: fname
-      integer :: seq
-      logical :: exists
+      character(len=32)              :: fname
+      integer                        :: seq
+      logical                        :: exists
       do seq = 1, 999
          write(fname, '("tui_capture_", I3.3, ".ansi")') seq
          inquire(file=trim(fname), exist=exists)
