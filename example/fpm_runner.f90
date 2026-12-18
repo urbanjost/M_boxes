@@ -15,21 +15,21 @@ program fpm_runner
 
    type(screen_t), target :: app
    character(len=*), parameter :: form(*) = [ character(len=64) :: &
-      "# Fortran Package Manager (fpm) Interactive Runner", &
-      " Subcommand: [build | test | run | clean v]", &
-      "(o) debug   ( ) release   ( ) default", &
+      "# Fortran Package Manager (fpm) Interactive Runner          ", &
+      " Subcommand: [build | test | run | clean v]                 ", &
+      "(o) debug   ( ) release   ( ) default                       ", &
       " Target / Extra Args: [____________________________________]", &
-      "[x] Verbose output (--verbose)", &
-      " Build History: [[ 5 rows ]]", &
-      "", &
-      " < Execute fpm >   < Quit >" &
+      "[x] Verbose output (--verbose)                              ", &
+      " Build History: [[ 5 rows ]]                                ", &
+      "                                                            ", &
+      " < Execute fpm >   < Quit >                                 "  &
    ]
 
-   logical :: run_fpm  = .false.
-   logical :: exit_app = .false.
+   logical                       :: run_fpm  = .false.
+   logical                       :: exit_app = .false.
    character(len=:), allocatable :: subcmd, profile, extra_args, full_cmd
-   logical :: verbose
-   integer :: exit_stat
+   logical                       :: verbose
+   integer                       :: exit_stat
 
    call app%load_form(form, start_row=2, start_col=3)
    call app%bind_button("execute fpm", on_execute)
@@ -78,8 +78,8 @@ contains
    end subroutine on_quit
 
    function assemble_fpm_cmd(sub, prof, args, is_verbose) result(cmd)
-      character(len=*), intent(in) :: sub, prof, args
-      logical, intent(in) :: is_verbose
+      character(len=*), intent(in)  :: sub, prof, args
+      logical, intent(in)           :: is_verbose
       character(len=:), allocatable :: cmd
 
       cmd = "fpm " // sub
@@ -99,8 +99,8 @@ contains
 
    subroutine record_run(cmd, stat)
       character(len=*), intent(in) :: cmd
-      integer, intent(in) :: stat
-      character(len=256) :: entry
+      integer, intent(in)          :: stat
+      character(len=256)           :: entry
 
       if (stat == 0) then
          write(entry, '(A, A)') "[OK]   ", trim(cmd)

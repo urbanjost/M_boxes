@@ -50,7 +50,7 @@ contains
       integer, intent(in) :: key_code
       logical, intent(out) :: handled
       handled = .false.
-      if (key_code == KEY_ENTER) then
+      if (key_code == KEY_SPACE) then
          if (associated(this%on_click)) call this%on_click()
          handled = .true.
       end if
@@ -113,7 +113,7 @@ contains
          expr_buf = "0"
       end if
 
-      p_str = "Numeric Input (ENTER/DONE=Accept, ESC=Cancel)"
+      p_str = "Numeric Input (SPACE/DONE=Accept, ESC=Cancel)"
       if (present(prompt)) p_str = prompt
 
       call title_lbl%init(row=1, col=2, width=54, title="", height=1, &
@@ -132,10 +132,14 @@ contains
          if (pending_op /= " ") call apply_pending_op()
          read(expr_buf, *, iostat=ios) val
          if (ios /= 0) val = 0.0_real64
+      else if (present(initial_val)) then
+         val = initial_val
       else
-         val = merge(initial_val, 0.0_real64, present(initial_val))
+         val = 0.0_real64
       end if
+
       if (present(cancelled)) cancelled = (.not. accepted)
+
    end function virtual_number_input
 
    subroutine add_nkey(r, c, w, lbl, col_fg, id_str)
@@ -151,7 +155,7 @@ contains
       ! Row 5: INV, RAD/DEG, C, BKSP, +/-, /
       call add_nkey(5,  2, 8, "INV",  COLOR_YELLOW, "n_INV")
       call add_nkey(5, 11, 8, "RAD",  COLOR_YELLOW, "n_DEG")
-      call add_nkey(5, 20, 8, "C",    COLOR_RED,    "n_C")
+      call add_nkey(5, 20, 8, "CLR",  COLOR_RED,    "n_C")
       call add_nkey(5, 29, 8, "BKSP", COLOR_YELLOW, "n_BKSP")
       call add_nkey(5, 38, 8, "+/-",  COLOR_CYAN,   "n_SIGN")
       call add_nkey(5, 47, 9, "/",    COLOR_CYAN,   "n_DIV")
@@ -173,20 +177,20 @@ contains
       call add_nkey(11, 47, 9, "-",     COLOR_CYAN,  "n_SUB")
 
       ! Row 14: tan, sqrt, 1, 2, 3, +
-      call add_nkey(14,  2, 8, "tan",  COLOR_CYAN,   "n_TAN")
-      call add_nkey(14, 11, 8, "sqrt", COLOR_CYAN,   "n_SQRT")
-      call add_nkey(14, 20, 8, "1",    COLOR_WHITE,  "n_1")
-      call add_nkey(14, 29, 8, "2",    COLOR_WHITE,  "n_2")
-      call add_nkey(14, 38, 8, "3",    COLOR_WHITE,  "n_3")
-      call add_nkey(14, 47, 9, "+",    COLOR_CYAN,   "n_ADD")
+      call add_nkey(14,  2, 8, "tan",   COLOR_CYAN,   "n_TAN")
+      call add_nkey(14, 11, 8, "sqrt",  COLOR_CYAN,   "n_SQRT")
+      call add_nkey(14, 20, 8, "1",     COLOR_WHITE,  "n_1")
+      call add_nkey(14, 29, 8, "2",     COLOR_WHITE,  "n_2")
+      call add_nkey(14, 38, 8, "3",     COLOR_WHITE,  "n_3")
+      call add_nkey(14, 47, 9, "+",     COLOR_CYAN,   "n_ADD")
 
       ! Row 17: abs/nint, 1/x, 0, ., =, DONE
-      call add_nkey(17,  2, 8, "abs",  COLOR_CYAN,   "n_ABS")
-      call add_nkey(17, 11, 8, "1/x",  COLOR_CYAN,   "n_INVX")
-      call add_nkey(17, 20, 8, "0",    COLOR_WHITE,  "n_0")
-      call add_nkey(17, 29, 8, ".",    COLOR_WHITE,  "n_DOT")
-      call add_nkey(17, 38, 8, "=",    COLOR_CYAN,   "n_EQ")
-      call add_nkey(17, 47, 9, "DONE", COLOR_GREEN,  "n_DONE")
+      call add_nkey(17,  2, 8, "abs",   COLOR_CYAN,   "n_ABS")
+      call add_nkey(17, 11, 8, "1/x",   COLOR_CYAN,   "n_INVX")
+      call add_nkey(17, 20, 8, "0",     COLOR_WHITE,  "n_0")
+      call add_nkey(17, 29, 8, ".",     COLOR_WHITE,  "n_DOT")
+      call add_nkey(17, 38, 8, "gamma", COLOR_CYAN,   "n_GAMMA")
+      call add_nkey(17, 47, 9, "DONE",  COLOR_GREEN,  "n_DONE")
 
       ! Row 20: pi, e, EE, floor, ceil, gamma
       call add_nkey(20,  2, 8, "pi",    COLOR_CYAN,  "n_PI")
@@ -194,8 +198,10 @@ contains
       call add_nkey(20, 20, 8, "EE",    COLOR_CYAN,  "n_EE")
       call add_nkey(20, 29, 8, "floor", COLOR_CYAN,  "n_FLOOR")
       call add_nkey(20, 38, 8, "ceil",  COLOR_CYAN,  "n_CEIL")
-      call add_nkey(20, 47, 9, "gamma", COLOR_CYAN,  "n_GAMMA")
+      call add_nkey(20, 47, 9, "=",     COLOR_CYAN,  "n_EQ")
+      
    end subroutine build_numpad_grid
+
    subroutine refresh_numpad_labels()
       integer :: i, r_idx
       if (.not. allocated(np_app%widgets)) return
@@ -250,31 +256,37 @@ contains
       character(len=1) :: ch
 
       handled = .false.
-      if (key_code == KEY_ENTER) then
+      if (key_code == KEY_SPACE) then
          call trigger_id("n_DONE"); handled = .true.
-      else if (key_code == 127 .or. key_code == 8) then
-         call trigger_id("n_BKSP"); handled = .true.
-      else if (key_code >= 32 .and. key_code <= 126) then
+      elseif (key_code == KEY_ENTER) then
+         call trigger_id("n_EQ"); handled = .true.
+      elseif(key_code.ge.0.and.key_code.le.127)then
          ch = achar(key_code)
          select case (ch)
-          case ('0':'9'); call trigger_id("n_" // ch); handled = .true.
-          case ('.');     call trigger_id("n_DOT");     handled = .true.
-          case ('+');     call trigger_id("n_ADD");     handled = .true.
-          case ('-');     call trigger_id("n_SUB");     handled = .true.
-          case ('*');     call trigger_id("n_MUL");     handled = .true.
-          case ('/');     call trigger_id("n_DIV");     handled = .true.
-          case ('=');     call trigger_id("n_EQ");      handled = .true.
-          case ('c','C'); call trigger_id("n_C");       handled = .true.
-          case ('e','E'); call trigger_id("n_EE");      handled = .true.
-          case ('i','I'); call trigger_id("n_INV");     handled = .true.
-          case ('d','D'); call trigger_id("n_DEG");     handled = .true.
-          case ('s','S'); call trigger_id("n_SIN");     handled = .true.
-          case ('o','O'); call trigger_id("n_COS");     handled = .true.
-          case ('t','T'); call trigger_id("n_TAN");     handled = .true.
-          case ('l','L'); call trigger_id("n_LOG");     handled = .true.
-          case ('q','Q'); call trigger_id("n_SQRT");    handled = .true.
-          case ('p','P'); call trigger_id("n_PI");      handled = .true.
+          case ('0':'9');                   call trigger_id("n_" // ch);  handled = .true.
+          case ('.');                       call trigger_id("n_DOT");     handled = .true.
+          case ('+');                       call trigger_id("n_ADD");     handled = .true.
+          case ('-');                       call trigger_id("n_SUB");     handled = .true.
+          case ('*','x');                   call trigger_id("n_MUL");     handled = .true.
+          case ('/');                       call trigger_id("n_DIV");     handled = .true.
+          case (char(127),char(8));         call trigger_id("n_BKSP");    handled = .true.
+          case ('=',char(10),char(13));     call trigger_id("n_EQ");      handled = .true.
+          case ('c','C');                   call trigger_id("n_C");       handled = .true. ! clear
+          case ('E');                       call trigger_id("n_EE");      handled = .true.
+          case ('i','I');                   call trigger_id("n_INV");     handled = .true.
+          case ('d','D');                   call trigger_id("n_DEG");     handled = .true.
+          case ('s','S');                   call trigger_id("n_SIN");     handled = .true.
+          case ('o','O');                   call trigger_id("n_COS");     handled = .true.
+          case ('t','T');                   call trigger_id("n_TAN");     handled = .true.
+          case ('l','L');                   call trigger_id("n_LOG");     handled = .true.
+          case ('r','R');                   call trigger_id("n_SQRT");    handled = .true. ! root, radical
+          ! The base of the natural logarithm system. "e" was named in honor of Euler, but is known as Napier's constant.
+          case ('n','N');                   call trigger_id("n_E");       handled = .true. ! Napier's constant
+          case ('p','P');                   call trigger_id("n_PI");      handled = .true.
+          case ('q','Q',char(27));          call trigger_id("n_DONE");    handled = .true. ! quit
          end select
+      else
+         ! unknown keycode
       end if
    end subroutine handle_numpad_key
 

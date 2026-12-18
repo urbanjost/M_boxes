@@ -1,45 +1,49 @@
 program tui_kb
+   use M_CLI2, only : set_args, sget, lget
    use M_keyboard
    implicit none
 
-   character(len=256) :: arg, prompt, init_txt
    character(len=:), allocatable :: result_str
-   logical :: multiline, secret, cancelled
-   integer :: i, argc
+   logical :: cancelled
+   character(len=*),parameter :: help_text(*)=[character(len=80) :: &
+    !12345678901234567890123456789012345678901234567890123456789012345678901234567890!
+    'NAME                                                                            ', &
+    ' tui_kb(1) - [M_boxes] prompt for a string value using a TUI-based              ', &
+    '               keyboard widget                                                  ', &
+    'SYNOPSIS                                                                        ', &
+    '    tui_kb [--prompt "PROMPT"] [--initial "STRING"] [--secret] [--multiline]    ', &
+    '                                                                                ', &
+    'DESCRIPTION                                                                     ', &
+    ' Call the keyboard widget directly and write the result                         ', &
+    ' to stdout so the same interface available to M_boxes/M_tui users from          ', &
+    ' programs can be used to read strings for use in shell scripts from a           ', &
+    ' TUI (Terminal User Interface)                                                  ', &
+    'EXAMPLE                                                                         ', &
+    ' Usage from a bash(1) shell script:                                             ', &
+    '                                                                                ', &
+    '    #!/bin/bash                                                                 ', &
+    '    A=$(tui_kb -p "Enter A:" -i 0 </dev/tty)                                    ', &
+    '    echo A $A                                                                   ', &
+    '    exit                                                                        ', &
+    '' ]
+    !12345678901234567890123456789012345678901234567890123456789012345678901234567890!
 
-   prompt    = "Enter Text (ENTER/DONE=Submit, ESC=Cancel)"
-   init_txt  = ""
-   multiline = .false.
-   secret    = .false.
+   call set_args('&
+    & --prompt:p "Enter Text (ENTER/DONE=Submit, ESC=Cancel)" &
+    & --initial:i " " &
+    & --multiline:m F &
+    & --secret:s F', &
+    & help_text=help_text)
 
-   argc = command_argument_count()
-   i = 1
-   do while (i <= argc)
-      call get_command_argument(i, arg)
-      select case (trim(arg))
-       case ("-p", "--prompt")
-         if (i + 1 <= argc) then; i = i + 1; call get_command_argument(i, prompt); end if
-       case ("-i", "--initial")
-         if (i + 1 <= argc) then; i = i + 1; call get_command_argument(i, init_txt); end if
-       case ("-m", "--multiline")
-         multiline = .true.
-       case ("-s", "--secret")
-         secret = .true.
-       case ("-h", "--help")
-         write(*, '(A)') "Usage: tui_kb [-p prompt] [-i initial] [-m] [-s]"
-         stop 0
-      end select
-      i = i + 1
-   end do
-
-   call virtual_keyboard_input( &
-      prompt       = trim(prompt), &
-      result_text  = result_str, &
-      initial_text = trim(init_txt), &
-      multiline    = multiline, &
-      secret       = secret, &
-      cancelled    = cancelled)
+   call virtual_keyboard_input(         &
+      prompt       = sget('prompt'),    &
+      initial_text = sget('initial'),   &
+      multiline    = lget('multiline'), &
+      secret       = lget('secret'),    &
+      cancelled    = cancelled,         &
+      result_text  = result_str)
 
    if (cancelled) stop 1
    write(*, '(A)') result_str
+
 end program tui_kb

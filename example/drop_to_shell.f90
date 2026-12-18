@@ -5,11 +5,11 @@ program shell_demo
 
    type(screen_t), target :: app
    character(len=*), parameter :: form(*) = [ character(len=60) :: &
-      "# Shell Command Launcher", &
-      " Command: [________________________________________]", &
-      " Status Log: [[ 5 rows ]]", &
-      "", &
-      " < Run in Shell >   < Quit >" &
+      "# Shell Command Launcher                            " ,&
+      " Command: [________________________________________]" ,&
+      " Status Log: [[ 5 rows ]]                           " ,&
+      "                                                    " ,&
+      " < Run in Shell >   < Quit >                        "  &
    ]
 
    logical :: want_shell = .false.

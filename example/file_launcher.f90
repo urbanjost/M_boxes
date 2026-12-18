@@ -16,26 +16,26 @@ program file_launcher
    use M_boxes
    implicit none
 
-   type(screen_t), target :: app
-   character(len=*), parameter :: form(*) = [ character(len=64) :: &
-      "# Project File Inspector & Launcher", &
-      " Target File: [README.md | fpm.toml | src/M_boxes.f90 v]", &
-      "(o) View (less)   ( ) Edit (vi)   ( ) Word Count (wc)", &
-      "[x] Show line numbers (for less / wc)", &
-      " Session History: [[ 5 rows ]]", &
-      "", &
-      " < Launch Action >   < Custom Shell >   < Quit >" &
+   type(screen_t), target        :: app
+   character(len=*), parameter   :: form(*) = [ character(len=64) :: &
+      "# Project File Inspector & Launcher"                       ,&
+      " Target File: [README.md | fpm.toml | src/M_boxes.f90 v]"  ,&
+      "(o) View (less)   ( ) Edit (vi)   ( ) Word Count (wc)"     ,&
+      "[x] Show line numbers (for less / wc)"                     ,&
+      " Session History: [[ 5 rows ]]"                            ,&
+      ""                                                          ,&
+      " < Launch Action >   < Custom Shell >   < Quit >"           &
    ]
 
-   integer, parameter :: ACTION_NONE   = 0
-   integer, parameter :: ACTION_TOOL   = 1
-   integer, parameter :: ACTION_SHELL  = 2
+   integer, parameter            :: ACTION_NONE   = 0
+   integer, parameter            :: ACTION_TOOL   = 1
+   integer, parameter            :: ACTION_SHELL  = 2
 
-   integer :: pending_action = ACTION_NONE
-   logical :: exit_app       = .false.
+   integer                       :: pending_action = ACTION_NONE
+   logical                       :: exit_app       = .false.
    character(len=:), allocatable :: target_file, mode_choice, cmd
-   logical :: line_nums
-   integer :: exit_stat
+   logical                       :: line_nums
+   integer                       :: exit_stat
 
    call app%load_form(form, start_row=2, start_col=3)
    call app%bind_button("launch action", on_launch)

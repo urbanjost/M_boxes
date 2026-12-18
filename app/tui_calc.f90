@@ -1,38 +1,63 @@
 program tui_calc
    use, intrinsic :: iso_fortran_env, only: real64
+   use M_CLI2, only : set_args, sget, dget, specified
    use M_numpad
    implicit none
 
-   character(len=256) :: arg, prompt, init_str
-   real(real64) :: init_val, res_val
-   logical :: has_init, cancelled
-   integer :: i, argc, ios
+   character(len=:),allocatable :: prompt
+   real(real64)                 :: init_val, res_val
+   logical                      :: cancelled
+   character(len=*),parameter   :: help_text(*)=[character(len=256) :: &
+    !12345678901234567890123456789012345678901234567890123456789012345678901234567890!
+    'NAME                                                                            ', &
+    ' tui_calc(1) - [M_boxes] prompt for a numeric value using a TUI-based           ', &
+    '               keypad calculator widget                                         ', &
+    'SYNOPSIS                                                                        ', &
+    '    tui_calc [--prompt "PROMPT"] [--initial NUMERIC_VALUE]                      ', &
+    'DESCRIPTION                                                                     ', &
+    ' Call the numeric calculator widget directly and write the result to stdout so  ', &
+    ' the same input panels available to programs using M_TUI2(3) can be used to     ', &
+    ' read numbers in shell scripts.                                                 ', & 
+    '                                                                                ', &
+    '                                                          /=>divide             ', &
+    '   ╔══════╗ ┌──────┐ ┌──────┐ ┌──────┐ ┌──────┐ ┌───────┐ i=>inverse            ', &
+    '   ║ INV  ║ │ RAD  │ │ CLR  │ │ BKSP │ │ +/-  │ │   ÷   │ d=>degree<==>radian   ', &
+    '   ╚══════╝ └──────┘ └──────┘ └──────┘ └──────┘ └───────┘ c=>clear              ', &
+    '   ┌──────┐ ┌──────┐ ┌──────┐ ┌──────┐ ┌──────┐ ┌───────┐ *,x=>multiply         ', &
+    '   │ sin  │ │  ln  │ │  7   │ │  8   │ │  9   │ │   ×   │ s=>sine               ', &
+    '   └──────┘ └──────┘ └──────┘ └──────┘ └──────┘ └───────┘ l=>ln                 ', &
+    '   ┌──────┐ ┌──────┐ ┌──────┐ ┌──────┐ ┌──────┐ ┌───────┐                       ', &
+    '   │ cos  │ │log10 │ │  4   │ │  5   │ │  6   │ │   -   │ c=>cosine             ', &
+    '   └──────┘ └──────┘ └──────┘ └──────┘ └──────┘ └───────┘                       ', &
+    '   ┌──────┐ ┌──────┐ ┌──────┐ ┌──────┐ ┌──────┐ ┌───────┐                       ', &
+    '   │ tan  │ │ sqrt │ │  1   │ │  2   │ │  3   │ │   +   │ t=>tangent            ', &
+    '   └──────┘ └──────┘ └──────┘ └──────┘ └──────┘ └───────┘ r=>radical(sqrt)      ', &
+    '   ┌──────┐ ┌──────┐ ┌──────┐ ┌──────┐ ┌──────┐ ┌───────┐ \=>reciprocal         ', &
+    '   │ abs  │ │ 1/x  │ │  0   │ │  .   │ │gamma │ │ DONE  │ a=>absolute           ', &
+    '   └──────┘ └──────┘ └──────┘ └──────┘ └──────┘ └───────┘ q=>quit(done)         ', &
+    '   ┌──────┐ ┌──────┐ ┌──────┐ ┌──────┐ ┌──────┐ ┌───────┐ [return]=>equal       ', &
+    '   │  pi  │ │  e   │ │  EE  │ │floor │ │ ceil │ │   =   │ p=>pi n=>napier       ', &
+    '   └──────┘ └──────┘ └──────┘ └──────┘ └──────┘ └───────┘ E=>EE                 ', &
+    '                                                                                ', &
+    'EXAMPLE                                                                         ', &
+    ' Usage from a bash(1) shell script:                                             ', &
+    '                                                                                ', &
+    '    #!/bin/bash                                                                 ', &
+    '    A=$(tui_calc -p "Enter Value:" -i 0.0 </dev/tty)                            ', &
+    '    echo A $A                                                                   ', &
+    '    exit                                                                        ', &
+    !12345678901234567890123456789012345678901234567890123456789012345678901234567890!
+    '' ]
 
-   prompt   = "Numeric Input (ENTER/DONE=Accept, ESC=Cancel)"
-   has_init = .false.
-   init_val = 0.0_real64
+   call set_args(' &
+    & --prompt:p "Numeric Input (Q/DONE=Accept, ESC=Cancel)" &
+    & --initial:i 0',&
+    & help_text=help_text)
 
-   argc = command_argument_count()
-   i = 1
-   do while (i <= argc)
-      call get_command_argument(i, arg)
-      select case (trim(arg))
-       case ("-p", "--prompt")
-         if (i + 1 <= argc) then; i = i + 1; call get_command_argument(i, prompt); end if
-       case ("-i", "--initial")
-         if (i + 1 <= argc) then
-            i = i + 1; call get_command_argument(i, init_str)
-            read(init_str, *, iostat=ios) init_val
-            if (ios == 0) has_init = .true.
-         end if
-       case ("-h", "--help")
-         write(*, '(A)') "Usage: tui_calc [-p prompt] [-i initial_number]"
-         stop 0
-      end select
-      i = i + 1
-   end do
+   prompt=sget('prompt')
+   init_val=dget('initial')
 
-   if (has_init) then
+   if (specified('initial')) then
       res_val = virtual_number_input(prompt=trim(prompt), initial_val=init_val, cancelled=cancelled)
    else
       res_val = virtual_number_input(prompt=trim(prompt), cancelled=cancelled)
@@ -40,4 +65,5 @@ program tui_calc
 
    if (cancelled) stop 1
    write(*, '(G0.15)') res_val
+
 end program tui_calc
