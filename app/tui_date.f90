@@ -5,7 +5,7 @@ program tui_date
 
    character(len=:), allocatable :: result_date
    logical                       :: cancelled
-   character(len=*),parameter    :: help_text(*)=[character(len=80) :: &
+   character(len=*),parameter    :: help_text(*)=[character(len=256) :: &
     !12345678901234567890123456789012345678901234567890123456789012345678901234567890!
     'NAME                                                                            ', &
     ' tui_date(1) - [M_boxes] prompt for a date value using a TUI-based widget       ', &
