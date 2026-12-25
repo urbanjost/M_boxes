@@ -1,38 +1,58 @@
-name = "M_boxes"
-version = "0.1.0"
-license = "MIT"
-author = "John S. Urban"
-maintainer = "urbanjost@comcast.net"
-copyright = "Copyright 2026, John S. Urban"
-description = "Zero-dependency ISO_10646 Object-Oriented Fortran TUI widget library"
+name         = "M_boxes"
+version      = "0.1.0"
+license      = "MIT"
+author       = "John S. Urban"
+maintainer   = "urbanjost@comcast.net"
+copyright    = "Copyright 2026, John S. Urban"
+description  = "Zero-dependency ISO_10646 Object-Oriented Fortran TUI widget library"
+categories   = ["CLI", "TUI", "Fortran" ]
+keywords     = ["commandline", "TUI","CLI" ]
+homepage     = "https://github.com/urbanjost/M_boxes.git"
+
+[build]
+   #auto-executables = true
+   #auto-tests = true
+   #auto-examples = true
+   #module-naming = true
+   #external-modules = ["ifport", "dfport"]
+
+[install]
+   library = true
 
 # Define your executable target
 [[executable]]
-name = "tui_calc"
-source-dir = "app"
-main = "tui_calc.f90"
-[executable.dependencies]
-M_CLI2 = { git = "https://github.com/urbanjost/M_CLI2" }
+   name = "tui_calc"
+   source-dir = "app"
+   main = "tui_calc.f90"
+   [executable.dependencies]
+      M_CLI2 = { git = "https://github.com/urbanjost/M_CLI2" }
+      #M_CLI2 = { path = "GLINKS/CLI2" }
+      #M_CLI2 = { namespace = "GPF" }
 
 [[executable]]
-name = "tui_date"
-source-dir = "app"
-main = "tui_date.f90"
-# Dependencies ONLY for the executable
-[executable.dependencies]
-M_CLI2 = { git = "https://github.com/urbanjost/M_CLI2" }
+   name = "tui_date"
+   source-dir = "app"
+   main = "tui_date.f90"
+   # Dependencies ONLY for the executable
+   [executable.dependencies]
+      M_CLI2 = { git = "https://github.com/urbanjost/M_CLI2" }
+      #M_CLI2 = { path = "GLINKS/CLI2" }
+      #M_CLI2 = { namespace = "GPF" }
 
 [[executable]]
-name = "tui_file"
-source-dir = "app"
-main = "tui_file.f90"
-[executable.dependencies]
-M_CLI2 = { git = "https://github.com/urbanjost/M_CLI2" }
+   name = "tui_file"
+   source-dir = "app"
+   main = "tui_file.f90"
+   [executable.dependencies]
+      M_CLI2 = { git = "https://github.com/urbanjost/M_CLI2" }
+      #M_CLI2 = { path = "GLINKS/CLI2" }
+      #M_CLI2 = { namespace = "GPF" }
 
 [[executable]]
-name = "tui_kb"
-source-dir = "app"
-main = "tui_kb.f90"
-[executable.dependencies]
-M_CLI2 = { git = "https://github.com/urbanjost/M_CLI2" }
-
+   name = "tui_kb"
+   source-dir = "app"
+   main = "tui_kb.f90"
+   [executable.dependencies]
+      M_CLI2 = { git = "https://github.com/urbanjost/M_CLI2" }
+      #M_CLI2 = { path = "GLINKS/CLI2" }
+      #M_CLI2 = { namespace = "GPF" }
