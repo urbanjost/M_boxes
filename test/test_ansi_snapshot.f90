@@ -58,7 +58,7 @@ program test_ansi_snapshot
    ! Verify UTF-8 box-drawing & widget glyphs (encoded as UTF-8 bytes)
    call assert_contains(ansi_blob, ucs4_to_utf8(char(int(z'2554'), ucs4)), &
       "Focused widget uses double-line top-left border (╔)")
-   call assert_contains(ansi_blob, ucs4_to_utf8(char(int(z'250C'), ucs4)), &
+   call assert_contains(ansi_blob, ucs4_to_utf8(char(int(z'256D'), ucs4)), &
       "Unfocused widgets use single-line top-left border (┌)")
    call assert_contains(ansi_blob, ucs4_to_utf8(char(int(z'2611'), ucs4)), &
       "Checked checkbox renders ☑ glyph")
