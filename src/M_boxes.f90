@@ -720,11 +720,13 @@ contains
 ! --- TextBox ---
    subroutine textbox_init_ucs4(this, row, col, width, height, title, text, &
       fg_color, borderless, word_wrap, id)
-      class(textbox_t), intent(inout) :: this
-      integer, intent(in) :: row, col, width
-      integer, intent(in), optional :: height, fg_color
+
+      class(textbox_t), intent(inout)                   :: this
+      integer, intent(in)                               :: row, col, width
+      integer, intent(in), optional                     :: height, fg_color
       character(kind=ucs4, len=*), intent(in), optional :: title, text, id
-      logical, intent(in), optional :: borderless, word_wrap
+      logical, intent(in), optional                     :: borderless, word_wrap
+
       this%row = row; this%col = col; this%width = width; this%height = 3
       if (present(height)) this%height = height
       if (present(title)) this%title = title
@@ -737,12 +739,14 @@ contains
 
    subroutine textbox_init_ascii(this, row, col, width, title, height, text, &
       fg_color, borderless, word_wrap, id)
-      class(textbox_t), intent(inout) :: this
-      integer, intent(in) :: row, col, width
-      character(len=*), intent(in) :: title
-      integer, intent(in), optional :: height, fg_color
+
+      class(textbox_t), intent(inout)        :: this
+      integer, intent(in)                    :: row, col, width
+      character(len=*), intent(in)           :: title
+      integer, intent(in), optional          :: height, fg_color
       character(len=*), intent(in), optional :: text, id
-      logical, intent(in), optional :: borderless, word_wrap
+      logical, intent(in), optional          :: borderless, word_wrap
+
       this%row = row; this%col = col; this%width = width; this%height = 3
       this%title = utf8_to_ucs4(title)
       if (present(height)) this%height = height
@@ -754,22 +758,22 @@ contains
    end subroutine textbox_init_ascii
 
    subroutine textbox_set_text_ucs4(this, text)
-      class(textbox_t), intent(inout) :: this
+      class(textbox_t), intent(inout)         :: this
       character(kind=ucs4, len=*), intent(in) :: text
       this%content = text
    end subroutine textbox_set_text_ucs4
 
    subroutine textbox_set_text_ascii(this, text)
       class(textbox_t), intent(inout) :: this
-      character(len=*), intent(in) :: text
+      character(len=*), intent(in)    :: text
       this%content = utf8_to_ucs4(text)
    end subroutine textbox_set_text_ascii
 
    subroutine textbox_draw(this, buf)
-      class(textbox_t), intent(in) :: this
+      class(textbox_t), intent(in)      :: this
       type(screen_buf_t), intent(inout) :: buf
-      integer :: max_c, r_off, c_off, vis_rows, i
-      type(ucs4_item_t), allocatable :: wrapped(:)
+      integer                           :: max_c, r_off, c_off, vis_rows, i
+      type(ucs4_item_t), allocatable    :: wrapped(:)
       call this%draw_border(buf)
       if (.not. allocated(this%content)) return
       r_off = merge(0, 1, this%borderless)
@@ -810,11 +814,12 @@ contains
 
 ! --- InputBox (Supports both 3-row Boxed and 1-row Borderless Modes) ---
    subroutine inputbox_init_ucs4(this, row, col, width, title, initial_val, fg_color, id)
-      class(inputbox_t), intent(inout) :: this
-      integer, intent(in) :: row, col, width
-      character(kind=ucs4, len=*), intent(in) :: title
+      class(inputbox_t), intent(inout)                  :: this
+      integer, intent(in)                               :: row, col, width
+      character(kind=ucs4, len=*), intent(in)           :: title
       character(kind=ucs4, len=*), intent(in), optional :: initial_val, id
-      integer, intent(in), optional :: fg_color
+      integer, intent(in), optional                     :: fg_color
+
       this%row = row; this%col = col; this%width = width; this%height = 3
       this%title = title; this%focusable = .true.
       if (present(fg_color)) this%fg_color = fg_color
@@ -829,11 +834,12 @@ contains
    end subroutine inputbox_init_ucs4
 
    subroutine inputbox_init_ascii(this, row, col, width, title, initial_val, fg_color, id)
-      class(inputbox_t), intent(inout) :: this
-      integer, intent(in) :: row, col, width
-      character(len=*), intent(in) :: title
+      class(inputbox_t), intent(inout)       :: this
+      integer, intent(in)                    :: row, col, width
+      character(len=*), intent(in)           :: title
       character(len=*), intent(in), optional :: initial_val, id
-      integer, intent(in), optional :: fg_color
+      integer, intent(in), optional          :: fg_color
+
       if (present(initial_val) .and. present(id)) then
          call this%init_ucs4(row, col, width, utf8_to_ucs4(title), &
             utf8_to_ucs4(initial_val), fg_color, utf8_to_ucs4(id))
@@ -850,9 +856,9 @@ contains
 
    subroutine inputbox_handle_key(this, key_code, handled)
       class(inputbox_t), intent(inout) :: this
-      integer, intent(in) :: key_code
-      logical, intent(out) :: handled
-      integer :: cur_len, vis_w
+      integer, intent(in)              :: key_code
+      logical, intent(out)             :: handled
+      integer                          :: cur_len, vis_w
       handled = .false.
       if (.not. allocated(this%value)) this%value = ucs4_""
       cur_len = len(this%value)
@@ -888,9 +894,9 @@ contains
 
    subroutine inputbox_handle_mouse(this, mev, handled)
       class(inputbox_t), intent(inout) :: this
-      type(mouse_event_t), intent(in) :: mev
-      logical, intent(out) :: handled
-      integer :: rel_col, start_c
+      type(mouse_event_t), intent(in)  :: mev
+      logical, intent(out)             :: handled
+      integer                          :: rel_col, start_c
       handled = .false.
       if (.not. allocated(this%value)) this%value = ucs4_""
       if (mev%pressed .and. mev%button == 0) then
@@ -902,11 +908,11 @@ contains
    end subroutine inputbox_handle_mouse
 
    subroutine inputbox_draw(this, buf)
-      class(inputbox_t), intent(in) :: this
+      class(inputbox_t), intent(in)     :: this
       type(screen_buf_t), intent(inout) :: buf
-      integer :: vis_w, scr, val_len, i, idx, c_pos, draw_r, start_c, max_t
-      character(kind=ucs4, len=1) :: ch
-      logical :: is_cur
+      integer                           :: vis_w, scr, val_len, i, idx, c_pos, draw_r, start_c, max_t
+      character(kind=ucs4, len=1)       :: ch
+      logical                           :: is_cur
       if (this%inline) then
          draw_r = this%row
          call buf%put_string(draw_r, this%col, repeat(ucs4_" ", this%width), &
@@ -961,11 +967,11 @@ contains
 
 ! --- Button (Supports 3-row Boxed and 1-row Compact Pill Modes) ---
    subroutine button_init_ucs4(this, row, col, width, label, on_click, fg_color, id)
-      class(button_t), intent(inout) :: this
-      integer, intent(in) :: row, col, width
-      character(kind=ucs4, len=*), intent(in) :: label
-      procedure(button_callback_iface), optional :: on_click
-      integer, intent(in), optional :: fg_color
+      class(button_t), intent(inout)                    :: this
+      integer, intent(in)                               :: row, col, width
+      character(kind=ucs4, len=*), intent(in)           :: label
+      procedure(button_callback_iface), optional        :: on_click
+      integer, intent(in), optional                     :: fg_color
       character(kind=ucs4, len=*), intent(in), optional :: id
       this%row = row; this%col = col; this%width = width; this%height = 3
       this%label = label; this%focusable = .true.
@@ -977,12 +983,12 @@ contains
    end subroutine button_init_ucs4
 
    subroutine button_init_ascii(this, row, col, width, label, on_click, fg_color, id)
-      class(button_t), intent(inout) :: this
-      integer, intent(in) :: row, col, width
-      character(len=*), intent(in) :: label
+      class(button_t), intent(inout)             :: this
+      integer, intent(in)                        :: row, col, width
+      character(len=*), intent(in)               :: label
       procedure(button_callback_iface), optional :: on_click
-      integer, intent(in), optional :: fg_color
-      character(len=*), intent(in), optional :: id
+      integer, intent(in), optional              :: fg_color
+      character(len=*), intent(in), optional     :: id
       if (present(id)) then
          call this%init_ucs4(row, col, width, utf8_to_ucs4(label), on_click, fg_color, utf8_to_ucs4(id))
       else
@@ -992,8 +998,8 @@ contains
 
    subroutine button_handle_key(this, key_code, handled)
       class(button_t), intent(inout) :: this
-      integer, intent(in) :: key_code
-      logical, intent(out) :: handled
+      integer, intent(in)            :: key_code
+      logical, intent(out)           :: handled
       handled = .false.
       if (key_code == KEY_ENTER .or. key_code == 32) then
          if (associated(this%on_click)) call this%on_click()
@@ -1002,9 +1008,9 @@ contains
    end subroutine button_handle_key
 
    subroutine button_handle_mouse(this, mev, handled)
-      class(button_t), intent(inout) :: this
+      class(button_t), intent(inout)  :: this
       type(mouse_event_t), intent(in) :: mev
-      logical, intent(out) :: handled
+      logical, intent(out)            :: handled
       handled = .false.
       if (mev%pressed .and. mev%button == 0) then
          if (associated(this%on_click)) call this%on_click()
@@ -1013,9 +1019,9 @@ contains
    end subroutine button_handle_mouse
 
    subroutine button_draw(this, buf)
-      class(button_t), intent(in) :: this
-      type(screen_buf_t), intent(inout) :: buf
-      integer :: pad, inner_w, draw_r, start_c
+      class(button_t), intent(in)              :: this
+      type(screen_buf_t), intent(inout)        :: buf
+      integer                                  :: pad, inner_w, draw_r, start_c
       character(kind=ucs4, len=:), allocatable :: text_out
       call this%draw_border(buf)
       if (this%borderless .or. this%inline) then
@@ -1046,13 +1052,14 @@ contains
 
 ! --- Checkbox (Supports 3-row Boxed and 1-row Borderless Modes) ---
    subroutine checkbox_init_ucs4(this, row, col, width, label, checked, on_toggle, fg_color, id)
-      class(checkbox_t), intent(inout) :: this
-      integer, intent(in) :: row, col, width
-      character(kind=ucs4, len=*), intent(in) :: label
-      logical, intent(in) :: checked
-      procedure(checkbox_callback_iface), optional :: on_toggle
-      integer, intent(in), optional :: fg_color
+      class(checkbox_t), intent(inout)                  :: this
+      integer, intent(in)                               :: row, col, width
+      character(kind=ucs4, len=*), intent(in)           :: label
+      logical, intent(in)                               :: checked
+      procedure(checkbox_callback_iface), optional      :: on_toggle
+      integer, intent(in), optional                     :: fg_color
       character(kind=ucs4, len=*), intent(in), optional :: id
+
       this%row = row; this%col = col; this%width = width; this%height = 3
       this%label = label; this%checked = checked; this%focusable = .true.
       this%on_toggle => null()
@@ -1060,16 +1067,18 @@ contains
       if (present(on_toggle)) this%on_toggle => on_toggle
       if (present(fg_color)) this%fg_color = fg_color
       if (present(id)) this%id = id
+
    end subroutine checkbox_init_ucs4
 
    subroutine checkbox_init_ascii(this, row, col, width, label, checked, on_toggle, fg_color, id)
-      class(checkbox_t), intent(inout) :: this
-      integer, intent(in) :: row, col, width
-      character(len=*), intent(in) :: label
-      logical, intent(in) :: checked
+      class(checkbox_t), intent(inout)             :: this
+      integer, intent(in)                          :: row, col, width
+      character(len=*), intent(in)                 :: label
+      logical, intent(in)                          :: checked
       procedure(checkbox_callback_iface), optional :: on_toggle
-      integer, intent(in), optional :: fg_color
-      character(len=*), intent(in), optional :: id
+      integer, intent(in), optional                :: fg_color
+      character(len=*), intent(in), optional       :: id
+
       if (present(id)) then
          call this%init_ucs4(row, col, width, utf8_to_ucs4(label), checked, on_toggle, fg_color, utf8_to_ucs4(id))
       else
@@ -1138,7 +1147,6 @@ contains
          fg=fg, bg=this%bg_color, bold=this%has_focus, inverse=(this%inline .and. this%has_focus))
    end subroutine checkbox_draw
 
-
    ! --- TextLog (Word-Aligned Wrapping + Interactive Scrollbar Track) ---
    subroutine textlog_init_ucs4(this, row, col, width, height, title, fg_color, word_wrap, id)
       class(textlog_t), intent(inout)                   :: this
@@ -1156,7 +1164,6 @@ contains
       if (present(word_wrap)) this%word_wrap = word_wrap
       if (present(id)) this%id = id
    end subroutine textlog_init_ucs4
-
 
    subroutine textlog_init_ascii(this, row, col, width, height, title, fg_color, word_wrap, id)
       class(textlog_t), intent(inout)        :: this
@@ -1280,7 +1287,7 @@ contains
    subroutine textlog_draw(this, buf)
       class(textlog_t), intent(in)      :: this
       type(screen_buf_t), intent(inout) :: buf
-      integer :: visible_rows, i, line_idx, max_c, total_lines, thumb_row
+      integer                           :: visible_rows, i, line_idx, max_c, total_lines, thumb_row
       call this%draw_border(buf)
       visible_rows = this%height - 2
       if (visible_rows <= 0 .or. this%width <= 5) return
@@ -1323,12 +1330,13 @@ contains
 
 
    subroutine pb_init_ascii(this, row, col, width, title, initial_val, fg_color, id)
-      class(progressbar_t), intent(inout) :: this
-      integer, intent(in) :: row, col, width
-      character(len=*), intent(in) :: title
-      real, intent(in), optional :: initial_val
-      integer, intent(in), optional :: fg_color
+      class(progressbar_t), intent(inout)    :: this
+      integer, intent(in)                    :: row, col, width
+      character(len=*), intent(in)           :: title
+      real, intent(in), optional             :: initial_val
+      integer, intent(in), optional          :: fg_color
       character(len=*), intent(in), optional :: id
+
       this%row = row; this%col = col; this%width = width; this%height = 3
       this%title = utf8_to_ucs4(title)
       if (present(initial_val)) call this%set_progress(initial_val)
@@ -1338,14 +1346,16 @@ contains
 
    subroutine pb_set_progress(this, val)
       class(progressbar_t), intent(inout) :: this
-      real, intent(in) :: val
+      real, intent(in)                    :: val
+
       this%progress = max(0.0, min(1.0, val))
    end subroutine pb_set_progress
 
    subroutine pb_draw(this, buf)
-      class(progressbar_t), intent(in) :: this
+      class(progressbar_t), intent(in)  :: this
       type(screen_buf_t), intent(inout) :: buf
-      integer :: bar_width, filled
+      integer                           :: bar_width, filled
+
       call this%draw_border(buf)
       bar_width = this%width - 4
       if (bar_width <= 0) return
@@ -1357,15 +1367,16 @@ contains
 
 ! --- RadioGroup ---
    subroutine rg_init_ucs4(this, row, col, width, title, options, selected, horizontal, on_change, fg_color, id)
-      class(radiogroup_t), intent(inout) :: this
-      integer, intent(in) :: row, col, width
-      character(kind=ucs4, len=*), intent(in) :: title
-      character(kind=ucs4, len=*), intent(in) :: options(:)
-      integer, intent(in), optional :: selected, fg_color
-      logical, intent(in), optional :: horizontal
-      procedure(select_callback_iface), optional :: on_change
+      class(radiogroup_t), intent(inout)                :: this
+      integer, intent(in)                               :: row, col, width
+      character(kind=ucs4, len=*), intent(in)           :: title
+      character(kind=ucs4, len=*), intent(in)           :: options(:)
+      integer, intent(in), optional                     :: selected, fg_color
+      logical, intent(in), optional                     :: horizontal
+      procedure(select_callback_iface), optional        :: on_change
       character(kind=ucs4, len=*), intent(in), optional :: id
-      integer :: i, n
+      integer                                           :: i, n
+
       n = size(options)
       this%row = row; this%col = col; this%width = width
       this%title = title; this%focusable = .true.
@@ -1387,16 +1398,17 @@ contains
    end subroutine rg_init_ucs4
 
    subroutine rg_init_ascii(this, row, col, width, title, options, selected, horizontal, on_change, fg_color, id)
-      class(radiogroup_t), intent(inout) :: this
-      integer, intent(in) :: row, col, width
-      character(len=*), intent(in) :: title
-      character(len=*), intent(in) :: options(:)
-      integer, intent(in), optional :: selected, fg_color
-      logical, intent(in), optional :: horizontal
-      procedure(select_callback_iface), optional :: on_change
-      character(len=*), intent(in), optional :: id
+      class(radiogroup_t), intent(inout)                  :: this
+      integer, intent(in)                                 :: row, col, width
+      character(len=*), intent(in)                        :: title
+      character(len=*), intent(in)                        :: options(:)
+      integer, intent(in), optional                       :: selected, fg_color
+      logical, intent(in), optional                       :: horizontal
+      procedure(select_callback_iface), optional          :: on_change
+      character(len=*), intent(in), optional              :: id
       character(kind=ucs4, len=len(options)), allocatable :: u_opts(:)
-      integer :: i
+      integer                                             :: i
+
       allocate(u_opts(size(options)))
       do i = 1, size(options)
          u_opts(i) = utf8_to_ucs4(options(i))
@@ -1412,9 +1424,10 @@ contains
 
    subroutine rg_handle_key(this, key_code, handled)
       class(radiogroup_t), intent(inout) :: this
-      integer, intent(in) :: key_code
-      logical, intent(out) :: handled
-      integer :: n, prev
+      integer, intent(in)                :: key_code
+      logical, intent(out)               :: handled
+      integer                            :: n, prev
+
       handled = .false.
       if (.not. allocated(this%options)) return
       n = size(this%options); prev = this%selected
@@ -1432,9 +1445,10 @@ contains
 
    subroutine rg_handle_mouse(this, mev, handled)
       class(radiogroup_t), intent(inout) :: this
-      type(mouse_event_t), intent(in) :: mev
-      logical, intent(out) :: handled
-      integer :: idx, i, cur_c, item_w, prev
+      type(mouse_event_t), intent(in)    :: mev
+      logical, intent(out)               :: handled
+      integer                            :: idx, i, cur_c, item_w, prev
+
       handled = .false.
       if (.not. (mev%pressed .and. mev%button == 0) .or. .not. allocated(this%options)) return
       prev = this%selected
@@ -1459,11 +1473,12 @@ contains
    end subroutine rg_handle_mouse
 
    subroutine rg_draw(this, buf)
-      class(radiogroup_t), intent(in) :: this
-      type(screen_buf_t), intent(inout) :: buf
-      integer :: i, cur_c, max_c, fg
-      character(kind=ucs4, len=1) :: icon
+      class(radiogroup_t), intent(in)          :: this
+      type(screen_buf_t), intent(inout)        :: buf
+      integer                                  :: i, cur_c, max_c, fg
+      character(kind=ucs4, len=1)              :: icon
       character(kind=ucs4, len=:), allocatable :: item_str
+
       call this%draw_border(buf)
       if (.not. allocated(this%options) .or. this%width <= 4) return
       cur_c = this%col + 2
@@ -1487,14 +1502,15 @@ contains
 
 ! --- Dropdown ---
    subroutine dd_init_ucs4(this, row, col, width, title, options, selected, on_change, fg_color, id)
-      class(dropdown_t), intent(inout) :: this
-      integer, intent(in) :: row, col, width
-      character(kind=ucs4, len=*), intent(in) :: title
-      character(kind=ucs4, len=*), intent(in) :: options(:)
-      integer, intent(in), optional :: selected, fg_color
-      procedure(select_callback_iface), optional :: on_change
+      class(dropdown_t), intent(inout)                  :: this
+      integer, intent(in)                               :: row, col, width
+      character(kind=ucs4, len=*), intent(in)           :: title
+      character(kind=ucs4, len=*), intent(in)           :: options(:)
+      integer, intent(in), optional                     :: selected, fg_color
+      procedure(select_callback_iface), optional        :: on_change
       character(kind=ucs4, len=*), intent(in), optional :: id
-      integer :: i, n
+      integer                                           :: i, n
+
       n = size(options)
       this%row = row; this%col = col; this%width = width; this%height = 3
       this%title = title; this%focusable = .true.
@@ -1514,15 +1530,16 @@ contains
    end subroutine dd_init_ucs4
 
    subroutine dd_init_ascii(this, row, col, width, title, options, selected, on_change, fg_color, id)
-      class(dropdown_t), intent(inout) :: this
-      integer, intent(in) :: row, col, width
-      character(len=*), intent(in) :: title
-      character(len=*), intent(in) :: options(:)
-      integer, intent(in), optional :: selected, fg_color
-      procedure(select_callback_iface), optional :: on_change
-      character(len=*), intent(in), optional :: id
+      class(dropdown_t), intent(inout)                    :: this
+      integer, intent(in)                                 :: row, col, width
+      character(len=*), intent(in)                        :: title
+      character(len=*), intent(in)                        :: options(:)
+      integer, intent(in), optional                       :: selected, fg_color
+      procedure(select_callback_iface), optional          :: on_change
+      character(len=*), intent(in), optional              :: id
       character(kind=ucs4, len=len(options)), allocatable :: u_opts(:)
-      integer :: i
+      integer                                             :: i
+
       allocate(u_opts(size(options)))
       do i = 1, size(options)
          u_opts(i) = utf8_to_ucs4(options(i))
@@ -1538,8 +1555,9 @@ contains
 
    logical function dd_contains(this, r, c) result(inside)
       class(dropdown_t), intent(in) :: this
-      integer, intent(in) :: r, c
-      integer :: eff_h, base_h
+      integer, intent(in)           :: r, c
+      integer                       :: eff_h, base_h
+
       if (.not. this%visible) then
          inside = .false.
          return
@@ -1553,9 +1571,10 @@ contains
 
    subroutine dd_handle_key(this, key_code, handled)
       class(dropdown_t), intent(inout) :: this
-      integer, intent(in) :: key_code
-      logical, intent(out) :: handled
-      integer :: n, prev
+      integer, intent(in)              :: key_code
+      logical, intent(out)             :: handled
+      integer                          :: n, prev
+
       handled = .false.
       if (.not. allocated(this%options)) return
       n = size(this%options); prev = this%selected
@@ -1576,9 +1595,10 @@ contains
 
    subroutine dd_handle_mouse(this, mev, handled)
       class(dropdown_t), intent(inout) :: this
-      type(mouse_event_t), intent(in) :: mev
-      logical, intent(out) :: handled
-      integer :: pick, prev, header_bot
+      type(mouse_event_t), intent(in)  :: mev
+      logical, intent(out)             :: handled
+      integer                          :: pick, prev, header_bot
+
       handled = .false.
       if (.not. (mev%pressed .and. mev%button == 0) .or. .not. allocated(this%options)) return
       header_bot = merge(this%row, this%row + 2, this%inline)
@@ -1602,11 +1622,12 @@ contains
    end subroutine dd_handle_mouse
 
    subroutine dd_draw(this, buf)
-      class(dropdown_t), intent(in) :: this
-      type(screen_buf_t), intent(inout) :: buf
-      integer :: max_c, i, list_r, val_r, val_c, arr_c, max_w, list_base
-      character(kind=ucs4, len=1) :: arrow
+      class(dropdown_t), intent(in)            :: this
+      type(screen_buf_t), intent(inout)        :: buf
+      integer                                  :: max_c, i, list_r, val_r, val_c, arr_c, max_w, list_base
+      character(kind=ucs4, len=1)              :: arrow
       character(kind=ucs4, len=:), allocatable :: cur_txt, row_txt, lbl_txt
+
       if (.not. allocated(this%options)) return
       arrow = merge(DROP_UP, DROP_ARR, this%expanded)
       cur_txt = this%options(this%selected)%text
@@ -1666,8 +1687,9 @@ contains
 ! --- Screen Manager, 2D Viewport Diff Engine & ANSI File Capture ---
    subroutine screen_add_widget(this, w)
       class(screen_t), intent(inout) :: this
-      class(widget_t), intent(in) :: w
-      integer :: n
+      class(widget_t), intent(in)    :: w
+      integer                        :: n
+
       call grow_widget_array(this%widgets, w)
       if (allocated(this%widgets)) then
          n = size(this%widgets)
@@ -1680,9 +1702,10 @@ contains
 
    subroutine grow_widget_array(widgets, w)
       type(widget_holder_t), allocatable, intent(inout) :: widgets(:)
-      class(widget_t), intent(in) :: w
-      type(widget_holder_t), allocatable :: temp(:)
-      integer :: i, n
+      class(widget_t), intent(in)                       :: w
+      type(widget_holder_t), allocatable                :: temp(:)
+      integer                                           :: i, n
+
       if (.not. allocated(widgets)) then
          allocate(widgets(1))
          allocate(widgets(1)%item, source=w)
@@ -1701,19 +1724,20 @@ contains
 
    subroutine screen_compose(this)
       class(screen_t), intent(inout) :: this
-      integer :: i, max_r, max_c, w_bot, w_right
-      logical :: is_open_dd
+      integer                        :: i, max_r, max_c, w_bot, w_right
+      logical                        :: is_open_dd
+
       max_r = this%term_rows
       max_c = this%term_cols
       if (allocated(this%widgets)) then
          do i = 1, size(this%widgets)
             if (.not. this%widgets(i)%item%visible) cycle
-            w_bot = this%widgets(i)%item%row + this%widgets(i)%item%height
+            w_bot = this%widgets(i)%item%row + this%widgets(i)%item%height - 1
             select type (w => this%widgets(i)%item)
              type is (dropdown_t)
                if (w%expanded .and. allocated(w%options)) w_bot = w_bot + size(w%options) + 1
             end select
-            w_right = this%widgets(i)%item%col + this%widgets(i)%item%width
+            w_right = this%widgets(i)%item%col + this%widgets(i)%item%width - 1
             max_r = max(max_r, w_bot)
             max_c = max(max_c, w_right)
          end do
@@ -1741,12 +1765,13 @@ contains
 
    subroutine screen_flush_unit(this, unit_num, full_redraw)
       class(screen_t), intent(inout) :: this
-      integer, intent(in) :: unit_num
-      logical, intent(in) :: full_redraw
-      integer :: r, c, vr, vc, out_rows, out_cols, max_vr, max_vc
-      integer :: last_r, last_c, cur_fg, cur_bg, b_code, inv_code, actual_bg, thumb_pos
-      logical :: cur_bold, cur_inv, need_diff, changed, attr_changed
-      type(cell_t) :: cell, prev_cell
+      integer, intent(in)            :: unit_num
+      logical, intent(in)            :: full_redraw
+      integer                        :: r, c, vr, vc, out_rows, out_cols, max_vr, max_vc
+      integer                        :: last_r, last_c, cur_fg, cur_bg, b_code, inv_code, actual_bg, thumb_pos
+      logical                        :: cur_bold, cur_inv, need_diff, changed, attr_changed
+      type(cell_t)                   :: cell, prev_cell
+
       if (full_redraw) then
          out_rows = this%curr_buf%rows
          out_cols = this%curr_buf%cols
@@ -1839,9 +1864,10 @@ contains
 !> UTF-8 box-drawing characters to |filename| for HTML or SVG conversion.
    subroutine screen_dump_ansi(this, filename, rows, cols)
       class(screen_t), intent(inout) :: this
-      character(len=*), intent(in) :: filename
-      integer, intent(in), optional :: rows, cols
-      integer :: unit_num
+      character(len=*), intent(in)   :: filename
+      integer, intent(in), optional  :: rows, cols
+      integer                        :: unit_num
+
       if (present(rows)) this%term_rows = rows
       if (present(cols)) this%term_cols = cols
       call this%compose()
@@ -1852,8 +1878,9 @@ contains
 
    subroutine screen_ensure_visible(this, idx)
       class(screen_t), intent(inout) :: this
-      integer, intent(in) :: idx
-      integer :: top_r, bot_r, left_c, right_c
+      integer, intent(in)            :: idx
+      integer                        :: top_r, bot_r, left_c, right_c
+
       if (.not. allocated(this%widgets)) return
       if (idx < 1 .or. idx > size(this%widgets)) return
       top_r = this%widgets(idx)%item%row
@@ -1868,8 +1895,9 @@ contains
 
    subroutine screen_scroll_view(this, dr, dc)
       class(screen_t), intent(inout) :: this
-      integer, intent(in) :: dr, dc
-      integer :: max_vr, max_vc
+      integer, intent(in)            :: dr, dc
+      integer                        :: max_vr, max_vc
+
       max_vr = max(0, this%curr_buf%rows - this%term_rows)
       max_vc = max(0, this%curr_buf%cols - this%term_cols)
       this%view_row = max(0, min(max_vr, this%view_row + dr))
@@ -1878,21 +1906,22 @@ contains
 
 !> Parses a declarative ASCII/UTF-8 form blueprint into positioned widgets.
    subroutine screen_load_form_ucs4(this, template, start_row, start_col)
-      class(screen_t), intent(inout) :: this
-      character(kind=ucs4, len=*), intent(in) :: template(:)
-      integer, intent(in), optional :: start_row, start_col
-      integer :: i, r, c, base_r, max_right_col, p1, p2, pos, seg_end
-      integer :: cur_col, n_opts, h_rows, pct_val, w_width
-      character(kind=ucs4, len=:), allocatable :: line, seg, lbl, body, id_str, init_txt
+      class(screen_t), intent(inout)            :: this
+      character(kind=ucs4, len=*), intent(in)   :: template(:)
+      integer, intent(in), optional             :: start_row, start_col
+      integer                                   :: i, r, c, base_r, max_right_col, p1, p2, pos, seg_end
+      integer                                   :: cur_col, n_opts, h_rows, pct_val, w_width
+      character(kind=ucs4, len=:), allocatable  :: line, seg, lbl, body, id_str, init_txt
       character(kind=ucs4, len=64), allocatable :: opts(:)
-      type(textbox_t) :: tb
-      type(inputbox_t) :: ib
-      type(checkbox_t) :: cb
-      type(button_t) :: btn
-      type(progressbar_t) :: pb
-      type(textlog_t) :: tl
-      type(radiogroup_t) :: rg
-      type(dropdown_t) :: dd
+      type(textbox_t)                           :: tb
+      type(inputbox_t)                          :: ib
+      type(checkbox_t)                          :: cb
+      type(button_t)                            :: btn
+      type(progressbar_t)                       :: pb
+      type(textlog_t)                           :: tl
+      type(radiogroup_t)                        :: rg
+      type(dropdown_t)                          :: dd
+
       r = 2; c = 3
       if (present(start_row)) r = start_row
       if (present(start_col)) c = start_col
@@ -2047,11 +2076,11 @@ contains
    end subroutine screen_load_form_ucs4
 
    subroutine screen_load_form_ascii(this, template, start_row, start_col)
-      class(screen_t), intent(inout) :: this
-      character(len=*), intent(in) :: template(:)
-      integer, intent(in), optional :: start_row, start_col
+      class(screen_t), intent(inout)                       :: this
+      character(len=*), intent(in)                         :: template(:)
+      integer, intent(in), optional                        :: start_row, start_col
       character(kind=ucs4, len=len(template)), allocatable :: u_tmpl(:)
-      integer :: i
+      integer                                              :: i
       allocate(u_tmpl(size(template)))
       do i = 1, size(template)
          u_tmpl(i) = utf8_to_ucs4(template(i))
@@ -2060,7 +2089,7 @@ contains
    end subroutine screen_load_form_ascii
 
    pure function extract_label(raw) result(lbl)
-      character(kind=ucs4, len=*), intent(in) :: raw
+      character(kind=ucs4, len=*), intent(in)  :: raw
       character(kind=ucs4, len=:), allocatable :: lbl
       lbl = trim(adjustl(raw))
       if (len(lbl) > 0) then
@@ -2070,8 +2099,8 @@ contains
 
    pure integer function find_multi_space(s, start_pos) result(end_pos)
       character(kind=ucs4, len=*), intent(in) :: s
-      integer, intent(in) :: start_pos
-      integer :: k
+      integer, intent(in)                     :: start_pos
+      integer                                 :: k
       end_pos = len(s)
       do k = max(1, start_pos), len(s) - 2
          if (s(k:k+2) == ucs4_" ") then
@@ -2082,9 +2111,9 @@ contains
    end function find_multi_space
 
    pure function strip_trailing_underscores(s) result(res)
-      character(kind=ucs4, len=*), intent(in) :: s
+      character(kind=ucs4, len=*), intent(in)  :: s
       character(kind=ucs4, len=:), allocatable :: res
-      integer :: k
+      integer                                  :: k
       k = len_trim(s)
       do while (k >= 1)
          if (s(k:k) /= ucs4_"_") exit
@@ -2095,9 +2124,9 @@ contains
 
    integer function extract_first_int(s, default_val) result(val)
       character(kind=ucs4, len=*), intent(in) :: s
-      integer, intent(in) :: default_val
-      integer :: k, cp
-      logical :: found
+      integer, intent(in)                     :: default_val
+      integer                                 :: k, cp
+      logical                                 :: found
       val = 0; found = .false.
       do k = 1, len(s)
          cp = ichar(s(k:k))
@@ -2112,10 +2141,10 @@ contains
    end function extract_first_int
 
    subroutine split_pipe_options(s, opts, n_opts)
-      character(kind=ucs4, len=*), intent(in) :: s
+      character(kind=ucs4, len=*), intent(in)                :: s
       character(kind=ucs4, len=64), allocatable, intent(out) :: opts(:)
-      integer, intent(out) :: n_opts
-      integer :: pos, bar_pos, k, max_items
+      integer, intent(out)                                   :: n_opts
+      integer                                                :: pos, bar_pos, k, max_items
       max_items = 1
       do k = 1, len(s)
          if (s(k:k) == ucs4_"|") max_items = max_items + 1
@@ -2136,11 +2165,11 @@ contains
    end subroutine split_pipe_options
 
    subroutine parse_radio_line(line, opts, n_opts, selected_idx)
-      character(kind=ucs4, len=*), intent(in) :: line
+      character(kind=ucs4, len=*), intent(in)                :: line
       character(kind=ucs4, len=64), allocatable, intent(out) :: opts(:)
-      integer, intent(out) :: n_opts, selected_idx
-      integer :: pos, p_on, p_off, p_cur, p_next, p_next2, k, max_items
-      logical :: is_on
+      integer, intent(out)                                   :: n_opts, selected_idx
+      integer                                                :: pos, p_on, p_off, p_cur, p_next, p_next2, k, max_items
+      logical                                                :: is_on
       max_items = 1
       do k = 1, len(line) - 2
          if (line(k:k+2) == ucs4_"(o)" .or. line(k:k+2) == ucs4_"( )") then
@@ -2179,8 +2208,8 @@ contains
 
    function to_lower_ucs4(s) result(res)
       character(kind=ucs4, len=*), intent(in) :: s
-      character(kind=ucs4, len=len(s)) :: res
-      integer :: k, cp
+      character(kind=ucs4, len=len(s))        :: res
+      integer                                 :: k, cp
       do k = 1, len(s)
          cp = ichar(s(k:k))
          if (cp >= 65 .and. cp <= 90) then
@@ -2193,9 +2222,9 @@ contains
 
 ! --- State & Value Accessors ---
    integer function screen_find_idx_ucs4(this, id) result(idx)
-      class(screen_t), intent(in) :: this
+      class(screen_t), intent(in)             :: this
       character(kind=ucs4, len=*), intent(in) :: id
-      integer :: i
+      integer                                 :: i
       idx = 0
       if (.not. allocated(this%widgets)) return
       do i = 1, size(this%widgets)
@@ -2208,16 +2237,16 @@ contains
    end function screen_find_idx_ucs4
 
    integer function screen_find_idx_ascii(this, id) result(idx)
-      class(screen_t), intent(in) :: this
+      class(screen_t), intent(in)  :: this
       character(len=*), intent(in) :: id
       idx = this%find_idx_ucs4(utf8_to_ucs4(id))
    end function screen_find_idx_ascii
 
    function screen_get_value_ucs4(this, id) result(val)
-      class(screen_t), intent(in) :: this
-      character(kind=ucs4, len=*), intent(in) :: id
+      class(screen_t), intent(in)              :: this
+      character(kind=ucs4, len=*), intent(in)  :: id
       character(kind=ucs4, len=:), allocatable :: val
-      integer :: idx
+      integer                                  :: idx
       val = ucs4_""
       idx = this%find_idx_ucs4(id)
       if (idx > 0) then
@@ -2229,16 +2258,16 @@ contains
    end function screen_get_value_ucs4
 
    function screen_get_value_ascii(this, id) result(val)
-      class(screen_t), intent(in) :: this
-      character(len=*), intent(in) :: id
+      class(screen_t), intent(in)   :: this
+      character(len=*), intent(in)  :: id
       character(len=:), allocatable :: val
       val = ucs4_to_utf8(this%get_value_ucs4(utf8_to_ucs4(id)))
    end function screen_get_value_ascii
 
    logical function screen_get_checked_ucs4(this, id) result(chk)
-      class(screen_t), intent(in) :: this
+      class(screen_t), intent(in)             :: this
       character(kind=ucs4, len=*), intent(in) :: id
-      integer :: idx
+      integer                                 :: idx
       chk = .false.
       idx = this%find_idx_ucs4(id)
       if (idx > 0) then
@@ -2250,15 +2279,15 @@ contains
    end function screen_get_checked_ucs4
 
    logical function screen_get_checked_ascii(this, id) result(chk)
-      class(screen_t), intent(in) :: this
+      class(screen_t), intent(in)  :: this
       character(len=*), intent(in) :: id
       chk = this%get_checked_ucs4(utf8_to_ucs4(id))
    end function screen_get_checked_ascii
 
    integer function screen_get_selected_ucs4(this, id) result(sel)
-      class(screen_t), intent(in) :: this
+      class(screen_t), intent(in)             :: this
       character(kind=ucs4, len=*), intent(in) :: id
-      integer :: idx
+      integer                                 :: idx
       sel = 0
       idx = this%find_idx_ucs4(id)
       if (idx > 0) then
@@ -2272,16 +2301,16 @@ contains
    end function screen_get_selected_ucs4
 
    integer function screen_get_selected_ascii(this, id) result(sel)
-      class(screen_t), intent(in) :: this
+      class(screen_t), intent(in)  :: this
       character(len=*), intent(in) :: id
       sel = this%get_selected_ucs4(utf8_to_ucs4(id))
    end function screen_get_selected_ascii
 
    function screen_get_selected_text_ucs4(this, id) result(txt)
-      class(screen_t), intent(in) :: this
-      character(kind=ucs4, len=*), intent(in) :: id
+      class(screen_t), intent(in)              :: this
+      character(kind=ucs4, len=*), intent(in)  :: id
       character(kind=ucs4, len=:), allocatable :: txt
-      integer :: idx
+      integer                                  :: idx
       txt = ucs4_""
       idx = this%find_idx_ucs4(id)
       if (idx > 0) then
@@ -2299,16 +2328,16 @@ contains
    end function screen_get_selected_text_ucs4
 
    function screen_get_selected_text_ascii(this, id) result(txt)
-      class(screen_t), intent(in) :: this
-      character(len=*), intent(in) :: id
+      class(screen_t), intent(in)   :: this
+      character(len=*), intent(in)  :: id
       character(len=:), allocatable :: txt
       txt = ucs4_to_utf8(this%get_selected_text_ucs4(utf8_to_ucs4(id)))
    end function screen_get_selected_text_ascii
 
    subroutine screen_set_value_ucs4(this, id, val)
-      class(screen_t), intent(inout) :: this
+      class(screen_t), intent(inout)          :: this
       character(kind=ucs4, len=*), intent(in) :: id, val
-      integer :: idx
+      integer                                 :: idx
       idx = this%find_idx_ucs4(id)
       if (idx > 0) then
          select type (w => this%widgets(idx)%item)
@@ -2324,15 +2353,15 @@ contains
 
    subroutine screen_set_value_ascii(this, id, val)
       class(screen_t), intent(inout) :: this
-      character(len=*), intent(in) :: id, val
+      character(len=*), intent(in)   :: id, val
       call this%set_value_ucs4(utf8_to_ucs4(id), utf8_to_ucs4(val))
    end subroutine screen_set_value_ascii
 
    subroutine screen_set_checked_ucs4(this, id, chk)
-      class(screen_t), intent(inout) :: this
+      class(screen_t), intent(inout)          :: this
       character(kind=ucs4, len=*), intent(in) :: id
-      logical, intent(in) :: chk
-      integer :: idx
+      logical, intent(in)                     :: chk
+      integer                                 :: idx
       idx = this%find_idx_ucs4(id)
       if (idx > 0) then
          select type (w => this%widgets(idx)%item)
@@ -2344,16 +2373,16 @@ contains
 
    subroutine screen_set_checked_ascii(this, id, chk)
       class(screen_t), intent(inout) :: this
-      character(len=*), intent(in) :: id
-      logical, intent(in) :: chk
+      character(len=*), intent(in)   :: id
+      logical, intent(in)            :: chk
       call this%set_checked_ucs4(utf8_to_ucs4(id), chk)
    end subroutine screen_set_checked_ascii
 
    subroutine screen_set_selected_ucs4(this, id, sel)
-      class(screen_t), intent(inout) :: this
+      class(screen_t), intent(inout)          :: this
       character(kind=ucs4, len=*), intent(in) :: id
-      integer, intent(in) :: sel
-      integer :: idx
+      integer, intent(in)                     :: sel
+      integer                                 :: idx
       idx = this%find_idx_ucs4(id)
       if (idx > 0) then
          select type (w => this%widgets(idx)%item)
@@ -2367,16 +2396,16 @@ contains
 
    subroutine screen_set_selected_ascii(this, id, sel)
       class(screen_t), intent(inout) :: this
-      character(len=*), intent(in) :: id
-      integer, intent(in) :: sel
+      character(len=*), intent(in)   :: id
+      integer, intent(in)            :: sel
       call this%set_selected_ucs4(utf8_to_ucs4(id), sel)
    end subroutine screen_set_selected_ascii
 
    subroutine screen_set_progress_ucs4(this, id, val)
-      class(screen_t), intent(inout) :: this
+      class(screen_t), intent(inout)          :: this
       character(kind=ucs4, len=*), intent(in) :: id
-      real, intent(in) :: val
-      integer :: idx
+      real, intent(in)                        :: val
+      integer                                 :: idx
       idx = this%find_idx_ucs4(id)
       if (idx > 0) then
          select type (w => this%widgets(idx)%item)
@@ -2388,15 +2417,15 @@ contains
 
    subroutine screen_set_progress_ascii(this, id, val)
       class(screen_t), intent(inout) :: this
-      character(len=*), intent(in) :: id
-      real, intent(in) :: val
+      character(len=*), intent(in)   :: id
+      real, intent(in)               :: val
       call this%set_progress_ucs4(utf8_to_ucs4(id), val)
    end subroutine screen_set_progress_ascii
 
    subroutine screen_log_append_ucs4(this, id, msg)
-      class(screen_t), intent(inout) :: this
+      class(screen_t), intent(inout)          :: this
       character(kind=ucs4, len=*), intent(in) :: id, msg
-      integer :: idx
+      integer                                 :: idx
       idx = this%find_idx_ucs4(id)
       if (idx > 0) then
          select type (w => this%widgets(idx)%item)
@@ -2408,15 +2437,15 @@ contains
 
    subroutine screen_log_append_ascii(this, id, msg)
       class(screen_t), intent(inout) :: this
-      character(len=*), intent(in) :: id, msg
+      character(len=*), intent(in)   :: id, msg
       call this%log_append_ucs4(utf8_to_ucs4(id), utf8_to_ucs4(msg))
    end subroutine screen_log_append_ascii
 
    subroutine screen_bind_button_ucs4(this, id, handler)
-      class(screen_t), intent(inout) :: this
+      class(screen_t), intent(inout)          :: this
       character(kind=ucs4, len=*), intent(in) :: id
-      procedure(button_callback_iface) :: handler
-      integer :: idx
+      procedure(button_callback_iface)        :: handler
+      integer                                 :: idx
       idx = this%find_idx_ucs4(id)
       if (idx > 0) then
          select type (w => this%widgets(idx)%item)
@@ -2427,8 +2456,8 @@ contains
    end subroutine screen_bind_button_ucs4
 
    subroutine screen_bind_button_ascii(this, id, handler)
-      class(screen_t), intent(inout) :: this
-      character(len=*), intent(in) :: id
+      class(screen_t), intent(inout)   :: this
+      character(len=*), intent(in)     :: id
       procedure(button_callback_iface) :: handler
       call this%bind_button_ucs4(utf8_to_ucs4(id), handler)
    end subroutine screen_bind_button_ascii
@@ -2436,7 +2465,7 @@ contains
 ! --- Focus, 2D Viewport Rendering & Event Loop ---
    subroutine screen_set_focus(this, idx)
       class(screen_t), intent(inout) :: this
-      integer, intent(in) :: idx
+      integer, intent(in)            :: idx
       if (.not. allocated(this%widgets)) return
       if (idx < 1 .or. idx > size(this%widgets)) return
       if (.not. this%widgets(idx)%item%focusable) return
@@ -2449,8 +2478,8 @@ contains
 
    subroutine screen_cycle_focus(this, backward)
       class(screen_t), intent(inout) :: this
-      logical, intent(in), optional :: backward
-      integer :: i, n, candidate, step
+      logical, intent(in), optional  :: backward
+      integer                        :: i, n, candidate, step
       if (.not. allocated(this%widgets)) return
       n = size(this%widgets)
       step = 1
@@ -2468,7 +2497,7 @@ contains
 
    subroutine screen_render(this)
       class(screen_t), intent(inout) :: this
-      integer :: r, c, vr, vc
+      integer                        :: r, c, vr, vc
       write(this%ui_unit, '(A, "[?25l")', advance='no') ESC
       call this%compose()
       call this%flush_unit(this%ui_unit, full_redraw=.false.)
@@ -2493,10 +2522,10 @@ contains
 
    subroutine screen_run_loop(this)
       class(screen_t), intent(inout) :: this
-      integer :: key, i, env_len
-      integer(c_int) :: r, c
-      type(mouse_event_t) :: mev
-      logical :: handled, hit
+      integer                        :: key, i, env_len
+      integer(c_int)                 :: r, c
+      type(mouse_event_t)            :: mev
+      logical                        :: handled, hit
       if (.not. mono_env_checked) then
          call get_environment_variable('NO_COLOR', length=env_len)
          if (env_len > 0) global_monochrome = .true.
@@ -2621,7 +2650,6 @@ contains
       call disable_raw_mode()
       write(this%ui_unit, '(A, "[2J", A, "[H", A, "[?25h")') ESC, ESC, ESC
    end subroutine screen_run_loop
-
 
    subroutine save_numbered_capture(scr)
       class(screen_t), intent(inout) :: scr
