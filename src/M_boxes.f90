@@ -17,6 +17,7 @@ module M_boxes
    public :: select_callback_iface, resize_callback_iface
    public :: key_callback_iface, wheel_callback_iface
    public :: get_term_size, stdin_is_tty
+   public :: get_env
 
    character(kind=ucs4, len=1), parameter :: ESC = char(27, kind=ucs4)
 
@@ -70,6 +71,8 @@ module M_boxes
    integer, parameter, public :: KEY_SLEFT  = -1006
    integer, parameter, public :: KEY_SRIGHT = -1007
    integer, parameter, public :: KEY_BTAB   = -1008
+   integer, parameter, public :: KEY_HOME   = -1009
+   integer, parameter, public :: KEY_END    = -1010
 
    ! ANSI Colors
    integer, parameter :: COLOR_DEFAULT = 39
@@ -277,21 +280,26 @@ module M_boxes
    end type checkbox_t
 
    type, extends(widget_t) :: textlog_t
-      type(ucs4_item_t), allocatable :: lines(:)
-      integer :: scroll_offset = 0
-      logical :: word_wrap = .true.
-      logical :: dragging_scroll = .false.
+      type(ucs4_item_t), allocatable           :: lines(:)
+      integer                                  :: scroll_offset = 0
+      integer                                  :: h_offset = 0
+      logical                                  :: word_wrap = .true.
+      logical                                  :: dragging_scroll = .false.
+      logical                                  :: searching = .false.
+      logical                                  :: search_backward = .false.
+      character(kind=ucs4, len=:), allocatable :: search_query
    contains
-      procedure, private :: init_ucs4 => textlog_init_ucs4
-      procedure, private :: init_ascii => textlog_init_ascii
+      procedure, private :: init_ucs4   => textlog_init_ucs4
+      procedure, private :: init_ascii  => textlog_init_ascii
       generic :: init => init_ucs4, init_ascii
       procedure, private :: append_ucs4 => textlog_append_ucs4
       procedure, private :: append_ascii => textlog_append_ascii
       generic :: append => append_ucs4, append_ascii
-      procedure :: clear => textlog_clear
-      procedure :: handle_key => textlog_handle_key
+      procedure :: clear        => textlog_clear
+      procedure :: search_next  => textlog_search_next
+      procedure :: handle_key   => textlog_handle_key
       procedure :: handle_mouse => textlog_handle_mouse
-      procedure :: draw => textlog_draw
+      procedure :: draw         => textlog_draw
    end type textlog_t
 
    type, extends(widget_t) :: progressbar_t
@@ -570,6 +578,14 @@ contains
          b2 = read_key_byte(25)
          if (b2 == -1) then
             code = KEY_ESC; return
+         else if (b2 == ichar('O')) then
+            b3 = read_key_byte(25)
+            select case (b3)
+             case (ichar('H')); code = KEY_HOME
+             case (ichar('F')); code = KEY_END
+             case default; code = -1
+            end select
+            return
          else if (b2 == ichar('[')) then
             b3 = read_key_byte(25)
             if (b3 == ichar('<')) then
@@ -595,13 +611,21 @@ contains
              case (ichar('B')); code = KEY_DOWN
              case (ichar('C')); code = KEY_RIGHT
              case (ichar('D')); code = KEY_LEFT
+             case (ichar('H')); code = KEY_HOME
+             case (ichar('F')); code = KEY_END
              case (ichar('Z')); code = KEY_BTAB
              case (ichar('1'))
                b4 = read_key_byte(25)
-               b4 = read_key_byte(25)
-               b4 = read_key_byte(25)
-               if (b4 == ichar('C')) code = KEY_SRIGHT
-               if (b4 == ichar('D')) code = KEY_SLEFT
+               if (b4 == ichar('~')) then
+                  code = KEY_HOME
+               else
+                  b4 = read_key_byte(25)
+                  b4 = read_key_byte(25)
+                  if (b4 == ichar('C')) code = KEY_SRIGHT
+                  if (b4 == ichar('D')) code = KEY_SLEFT
+               end if
+             case (ichar('4'))
+               b4 = read_key_byte(25); code = KEY_END
              case (ichar('5'))
                b4 = read_key_byte(25); code = KEY_PGUP
              case (ichar('6'))
@@ -1147,6 +1171,250 @@ contains
          fg=fg, bg=this%bg_color, bold=this%has_focus, inverse=(this%inline .and. this%has_focus))
    end subroutine checkbox_draw
 
+
+   subroutine textlog_clear(this)
+      class(textlog_t), intent(inout) :: this
+      if (allocated(this%lines)) deallocate(this%lines)
+      if (allocated(this%search_query)) deallocate(this%search_query)
+      this%scroll_offset   = 0
+      this%h_offset        = 0
+      this%dragging_scroll = .false.
+      this%searching       = .false.
+      this%search_backward = .false.
+   end subroutine textlog_clear
+
+
+   pure function to_lower_ucs4_char(ch) result(out)
+      character(kind=ucs4, len=1), intent(in) :: ch
+      character(kind=ucs4, len=1)             :: out
+      integer                                 :: cp
+      cp = ichar(ch)
+      if (cp >= 65 .and. cp <= 90) then
+         out = char(cp + 32, kind=ucs4)
+      else
+         out = ch
+      end if
+   end function to_lower_ucs4_char
+
+
+   pure integer function index_nocase_ucs4(haystack, needle) result(pos)
+      character(kind=ucs4, len=*), intent(in) :: haystack, needle
+      integer                                 :: nh, nn, i, j
+      logical                                 :: match
+      pos = 0
+      nh = len(haystack)
+      nn = len(needle)
+      if (nn == 0 .or. nn > nh) return
+      do i = 1, nh - nn + 1
+         match = .true.
+         do j = 1, nn
+            if (to_lower_ucs4_char(haystack(i+j-1:i+j-1)) /= to_lower_ucs4_char(needle(j:j))) then
+               match = .false.
+               exit
+            end if
+         end do
+         if (match) then
+            pos = i
+            return
+         end if
+      end do
+   end function index_nocase_ucs4
+
+
+   subroutine textlog_search_next(this, reverse, inclusive)
+      class(textlog_t), intent(inout) :: this
+      logical, intent(in)             :: reverse
+      logical, intent(in), optional   :: inclusive
+      integer                         :: n, vis_rows, max_scroll, start_idx, step, k, idx
+      logical                         :: inc
+
+      if (.not. allocated(this%lines) .or. .not. allocated(this%search_query)) return
+      if (len(this%search_query) == 0) return
+      n = size(this%lines)
+      if (n == 0) return
+
+      inc = .false.
+      if (present(inclusive)) inc = inclusive
+
+      vis_rows   = max(1, this%height - 2)
+      max_scroll = max(0, n - vis_rows)
+      start_idx  = min(n, max(1, this%scroll_offset + 1))
+      step       = merge(-1, 1, reverse)
+
+      do k = 0, n - 1
+         if (k == 0 .and. .not. inc) cycle
+         idx = mod(start_idx - 1 + k * step + n * n, n) + 1
+         if (index_nocase_ucs4(this%lines(idx)%text, this%search_query) > 0) then
+            this%scroll_offset = min(max_scroll, max(0, idx - 1))
+            return
+         end if
+      end do
+   end subroutine textlog_search_next
+
+
+   subroutine textlog_handle_key(this, key_code, handled)
+      class(textlog_t), intent(inout) :: this
+      integer, intent(in)             :: key_code
+      logical, intent(out)            :: handled
+      integer                         :: max_scroll, visible_rows, half_page, qlen
+
+      handled = .false.
+      if (.not. allocated(this%lines)) return
+      visible_rows = max(1, this%height - 2)
+      max_scroll   = max(0, size(this%lines) - visible_rows)
+      half_page    = max(1, visible_rows / 2)
+
+      ! --- Interactive / or ? Search Entry Mode ---
+      if (this%searching) then
+         handled = .true.
+         if (.not. allocated(this%search_query)) this%search_query = ucs4_""
+         qlen = len(this%search_query)
+
+         if (key_code == KEY_ESC) then
+            this%searching = .false.
+            this%search_query = ucs4_""
+         else if (key_code == KEY_ENTER) then
+            this%searching = .false.
+            call this%search_next(reverse=this%search_backward, inclusive=.true.)
+         else if (key_code == 127 .or. key_code == 8) then
+            if (qlen > 0) then
+               this%search_query = this%search_query(1:qlen-1)
+               call this%search_next(reverse=this%search_backward, inclusive=.true.)
+            else
+               this%searching = .false.
+            end if
+         else if (key_code >= 32 .and. key_code /= 127) then
+            this%search_query = this%search_query // char(key_code, kind=ucs4)
+            call this%search_next(reverse=this%search_backward, inclusive=.true.)
+         end if
+         return
+      end if
+
+      ! --- Standard vi(1) / less(1) / more(1) Navigation Keys ---
+      select case (key_code)
+       case (KEY_DOWN, KEY_ENTER, ichar('j'), ichar('J'), ichar('e'), 5)      ! j, e, Ctrl+E -> down 1 line
+         this%scroll_offset = min(max_scroll, this%scroll_offset + 1)
+         handled = .true.
+       case (KEY_UP, ichar('k'), ichar('K'), ichar('y'), 25)                 ! k, y, Ctrl+Y -> up 1 line
+         this%scroll_offset = max(0, this%scroll_offset - 1)
+         handled = .true.
+       case (KEY_PGDN, KEY_SPACE, ichar('f'), ichar('F'), 6)                 ! f, Space, Ctrl+F -> page down
+         this%scroll_offset = min(max_scroll, this%scroll_offset + max(1, visible_rows - 1))
+         handled = .true.
+       case (KEY_PGUP, ichar('b'), ichar('B'), 2)                            ! b, Ctrl+B -> page up
+         this%scroll_offset = max(0, this%scroll_offset - max(1, visible_rows - 1))
+         handled = .true.
+       case (ichar('d'), ichar('D'), 4)                                      ! d, Ctrl+D -> half-page down
+         this%scroll_offset = min(max_scroll, this%scroll_offset + half_page)
+         handled = .true.
+       case (ichar('u'), ichar('U'), 21)                                     ! u, Ctrl+U -> half-page up
+         this%scroll_offset = max(0, this%scroll_offset - half_page)
+         handled = .true.
+       case (KEY_HOME, ichar('g'))
+         this%scroll_offset = 0
+         this%h_offset = 0
+         handled = .true.
+       case (KEY_END, ichar('G'))
+         this%scroll_offset = max_scroll
+         handled = .true.
+       case (KEY_LEFT)
+         if (.not. this%word_wrap) then
+            this%h_offset = max(0, this%h_offset - 4)
+            handled = .true.
+         end if
+       case (KEY_RIGHT)
+         if (.not. this%word_wrap) then
+            this%h_offset = this%h_offset + 4
+            handled = .true.
+         end if
+       case (ichar('/'))
+         this%searching = .true.
+         this%search_backward = .false.
+         this%search_query = ucs4_""
+         handled = .true.
+       case (ichar('?'))
+         this%searching = .true.
+         this%search_backward = .true.
+         this%search_query = ucs4_""
+         handled = .true.
+       case (ichar('n'))
+         call this%search_next(reverse=this%search_backward, inclusive=.false.)
+         handled = .true.
+       case (ichar('N'))
+         call this%search_next(reverse=(.not. this%search_backward), inclusive=.false.)
+         handled = .true.
+      end select
+
+   end subroutine textlog_handle_key
+
+
+   subroutine textlog_draw(this, buf)
+      class(textlog_t), intent(in)             :: this
+      type(screen_buf_t), intent(inout)        :: buf
+      integer                                  :: visible_rows, i, line_idx, max_c, total_lines, thumb_row
+      integer                                  :: line_len, start_c, end_c, qlen, mpos, scan_p
+      character(kind=ucs4, len=:), allocatable :: slice, prompt_txt
+      character(kind=ucs4, len=1)              :: pfx
+
+      call this%draw_border(buf)
+      visible_rows = this%height - 2
+      max_c = this%width - 5
+      if (visible_rows <= 0 .or. max_c <= 0) return
+
+      qlen = 0
+      if (allocated(this%search_query)) qlen = len(this%search_query)
+
+      if (allocated(this%lines)) then
+         total_lines = size(this%lines)
+         do i = 1, visible_rows
+            line_idx = this%scroll_offset + i
+            if (line_idx <= total_lines) then
+               line_len = len(this%lines(line_idx)%text)
+               start_c = merge(1, min(line_len + 1, this%h_offset + 1), this%word_wrap)
+               end_c = min(line_len, start_c + max_c - 1)
+               if (end_c >= start_c) then
+                  slice = this%lines(line_idx)%text(start_c:end_c)
+                  call buf%put_string(this%row + i, this%col + 2, slice, &
+                     fg=this%fg_color, bg=this%bg_color)
+
+                  ! Highlight all case-insensitive matches of search_query on visible slice
+                  if (qlen > 0) then
+                     scan_p = 1
+                     do while (scan_p <= len(slice) - qlen + 1)
+                        mpos = index_nocase_ucs4(slice(scan_p:), this%search_query)
+                        if (mpos == 0) exit
+                        mpos = scan_p + mpos - 1
+                        call buf%put_string(this%row + i, this%col + 2 + mpos - 1, &
+                           slice(mpos:mpos+qlen-1), fg=COLOR_YELLOW, bg=this%bg_color, &
+                           bold=.true., inverse=.true.)
+                        scan_p = mpos + qlen
+                     end do
+                  end if
+               end if
+            end if
+         end do
+
+         if (total_lines > visible_rows) then
+            do i = 1, visible_rows
+               call buf%put_char(this%row + i, this%col + this%width - 2, BOX_V, &
+                  fg=this%fg_color, bg=this%bg_color)
+            end do
+            thumb_row = 1 + nint(real(this%scroll_offset) / real(total_lines - visible_rows) * (visible_rows - 1))
+            call buf%put_char(this%row + thumb_row, this%col + this%width - 2, BAR_FULL, &
+               fg=COLOR_YELLOW, bg=this%bg_color, bold=.true.)
+         end if
+      end if
+
+      ! Draw active / or ? search prompt bar on the bottom border
+      if (this%searching .and. this%width > 8) then
+         pfx = merge(ucs4_"?", ucs4_"/", this%search_backward)
+         prompt_txt = ucs4_" " // pfx // this%search_query // ucs4_"_ "
+         if (len(prompt_txt) > this%width - 4) prompt_txt = prompt_txt(1:this%width-4)
+         call buf%put_string(this%row + this%height - 1, this%col + 2, prompt_txt, &
+            fg=COLOR_YELLOW, bg=this%bg_color, bold=.true., inverse=.true.)
+      end if
+   end subroutine textlog_draw
+
    ! --- TextLog (Word-Aligned Wrapping + Interactive Scrollbar Track) ---
    subroutine textlog_init_ucs4(this, row, col, width, height, title, fg_color, word_wrap, id)
       class(textlog_t), intent(inout)                   :: this
@@ -1179,14 +1447,6 @@ contains
          call this%init_ucs4(row, col, width, height, utf8_to_ucs4(title), fg_color, word_wrap)
       end if
    end subroutine textlog_init_ascii
-
-
-   subroutine textlog_clear(this)
-      class(textlog_t), intent(inout) :: this
-      if (allocated(this%lines)) deallocate(this%lines)
-      this%scroll_offset = 0
-      this%dragging_scroll = .false.
-   end subroutine textlog_clear
 
 
    subroutine textlog_append_ucs4(this, text)
@@ -1224,24 +1484,6 @@ contains
       call this%append_ucs4(utf8_to_ucs4(text))
    end subroutine textlog_append_ascii
 
-
-   subroutine textlog_handle_key(this, key_code, handled)
-      class(textlog_t), intent(inout) :: this
-      integer, intent(in)             :: key_code
-      logical, intent(out)            :: handled
-      integer                         :: max_scroll, visible_rows
-      handled = .false.
-      if (.not. allocated(this%lines)) return
-      visible_rows = max(1, this%height - 2)
-      max_scroll = max(0, size(this%lines) - visible_rows)
-      if (key_code == KEY_UP) then
-         this%scroll_offset = max(0, this%scroll_offset - 1)
-         handled = .true.
-      else if (key_code == KEY_DOWN) then
-         this%scroll_offset = min(max_scroll, this%scroll_offset + 1)
-         handled = .true.
-      end if
-   end subroutine textlog_handle_key
 
 
    subroutine textlog_handle_mouse(this, mev, handled)
@@ -1284,35 +1526,6 @@ contains
    end subroutine textlog_handle_mouse
 
 
-   subroutine textlog_draw(this, buf)
-      class(textlog_t), intent(in)      :: this
-      type(screen_buf_t), intent(inout) :: buf
-      integer                           :: visible_rows, i, line_idx, max_c, total_lines, thumb_row
-      call this%draw_border(buf)
-      visible_rows = this%height - 2
-      if (visible_rows <= 0 .or. this%width <= 5) return
-      if (.not. allocated(this%lines)) return
-      total_lines = size(this%lines)
-      do i = 1, visible_rows
-         line_idx = this%scroll_offset + i
-         if (line_idx <= total_lines) then
-            max_c = min(len(this%lines(line_idx)%text), this%width - 5)
-            call buf%put_string(this%row + i, this%col + 2, this%lines(line_idx)%text(1:max_c), &
-               fg=this%fg_color, bg=this%bg_color)
-         end if
-      end do
-      if (total_lines > visible_rows) then
-         do i = 1, visible_rows
-            call buf%put_char(this%row + i, this%col + this%width - 2, BOX_V, &
-               fg=this%fg_color, bg=this%bg_color)
-         end do
-         thumb_row = 1 + nint(real(this%scroll_offset) / real(total_lines - visible_rows) * (visible_rows - 1))
-         call buf%put_char(this%row + thumb_row, this%col + this%width - 2, BAR_FULL, &
-            fg=COLOR_YELLOW, bg=this%bg_color, bold=.true.)
-      end if
-   end subroutine textlog_draw
-
-
 ! --- ProgressBar ---
    subroutine pb_init_ucs4(this, row, col, width, title, initial_val, fg_color, id)
       class(progressbar_t), intent(inout)               :: this
@@ -1326,7 +1539,6 @@ contains
       if (present(fg_color)) this%fg_color = fg_color
       if (present(id)) this%id = id
    end subroutine pb_init_ucs4
-
 
 
    subroutine pb_init_ascii(this, row, col, width, title, initial_val, fg_color, id)
@@ -2553,6 +2765,12 @@ contains
             if (allocated(this%prev_buf%cells)) deallocate(this%prev_buf%cells)
             cycle
          end if
+         ! Dispatch to focused widget first (lets textlog handle /, ESC during search, PgUp/PgDn, etc.)
+         handled = .false.
+         if (this%focused_idx > 0) then
+            call this%widgets(this%focused_idx)%item%handle_key(key, handled)
+         end if
+         if (handled) cycle
          if (key == KEY_ESC .or. key == 17) exit
          if (key == 12) then ! Ctrl+L -> Toggle global monochrome / color and redraw
             global_monochrome = .not. global_monochrome
@@ -2638,10 +2856,6 @@ contains
             end if
             cycle
          end if
-         handled = .false.
-         if (this%focused_idx > 0) then
-            call this%widgets(this%focused_idx)%item%handle_key(key, handled)
-         end if
          if (.not. handled .and. associated(this%on_key)) then
             call this%on_key(key, handled)
          end if
@@ -2663,5 +2877,37 @@ contains
       end do
       call scr%dump_ansi(trim(fname))
    end subroutine save_numbered_capture
+
+   function get_env(NAME,DEFAULT) result(VALUE)
+      character(len=*),intent(in)          :: NAME
+      character(len=*),intent(in),optional :: DEFAULT
+      character(len=:),allocatable         :: VALUE
+      integer                              :: howbig
+      integer                              :: stat
+      integer                              :: length
+      ! get length required to hold value
+      length=0
+      if(NAME /= '')then
+         call get_environment_variable(NAME, length=howbig,status=stat,trim_name=.true.)
+         select case (stat)
+          case (1)
+            !x!print *, NAME, " is not defined in the environment. Strange..."
+            VALUE=''
+          case (2)
+            !x!print *, "This processor doesn't support environment variables. Boooh!"
+            VALUE=''
+          case default
+            ! make string to hold value of sufficient size
+            if(allocated(value))deallocate(value)
+            allocate(character(len=max(howbig,1)) :: VALUE)
+            ! get value
+            call get_environment_variable(NAME,VALUE,status=stat,trim_name=.true.)
+            if(stat /= 0)VALUE=''
+         end select
+      else
+         VALUE=''
+      endif
+      if(VALUE == ''.and.present(DEFAULT))VALUE=DEFAULT
+   end function get_env
 
 end module M_boxes

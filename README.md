@@ -14,10 +14,13 @@ and Windows 10/11 Virtual Terminal support.
   `M_filepicker`, and `M_datepicker`).
 
 * **Declarative ASCII/UTF-8 Form Blueprints**: Build complete interactive
-  interfaces from plain text layouts via `screen%load_form(...)`.
+  interfaces from plain text layouts via `screen%load_form(...)`. That is,
+  you can produce a panel layout by creating an approximation of the panel's
+  appearance with text, followiwng a few simple rules which are used to 
+  designate field types.
 
 * **Full UTF-8 Support**: Internal `ISO_10646` (`kind=4`) representation
-  with standard-conforming `utf8_to_ucs4` and `ucs4_to_utf8` converters—no
+  with standard-conforming `utf8_to_ucs4` and `ucs4_to_utf8` converters -— no
   compiler-specific charset flags required.
 
 * **Customizable Appearance**: Supports single-line, double-line (focused),
@@ -54,14 +57,14 @@ program demo
 
     type(screen_t), target :: app
     character(len=56), parameter :: form(8) = [ &
-        "# Solver Configuration                                  ", &
-        "Case Directory: [______________________________]        ", &
-        "(o) Steady   ( ) Transient   ( ) Harmonic               ", &
-        "Turbulence: [k-epsilon | k-omega SST | LES v]           ", &
-        "[x] Write VTK Output                                    ", &
-        "Progress: [========= 50% =========]                     ", &
-        "Solver Log: [[ 4 rows ]]                                ", &
-        "< Run >  < Capture >  < Quit >                          "  &
+     "# Solver Configuration                           ", &
+     "Case Directory: [______________________________] ", &
+     "(o) Steady   ( ) Transient   ( ) Harmonic        ", &
+     "Turbulence: [k-epsilon | k-omega SST | LES v]    ", &
+     "[x] Write VTK Output                             ", &
+     "Progress: [========= 50% =========]              ", &
+     "Solver Log: [[ 4 rows ]]                         ", &
+     "< Run >  < Capture >  < Quit >                   "  &
     ]
 
     call app%load_form(form, start_row=2, start_col=3)
@@ -143,3 +146,7 @@ fpm run --example fpm_gui
   + John S. Urban
   + *Google Gemini* — Assistance with debugging, and particularly with updating
     the OOP structure and template pattern rendering as adopted from `M_fixedform`.
+With `tui_calc`, `tui_kb`, `tui_date`, `tui_file`, `tui_log`,
+`tui_choose`, and `tui_confirm` all sharing `M_CLI2` and `M_boxes`,
+your shell utility suite now covers every standard interactive prompt
+(`dialog`/`whiptail`/`gum`-style) in pure, zero-dependency Fortran.

@@ -151,9 +151,9 @@ subroutine virtual_file_input(prompt, result_path, initial_path, select_dir, can
 end subroutine virtual_file_input
 
 logical function dir_exists(p)
-   character(len=*), intent(in) :: p
+   character(len=*), intent(in)        :: p
    character(kind=c_char), allocatable :: c_p(:), c_b(:)
-   integer(c_int) :: rc
+   integer(c_int)                      :: rc
    allocate(c_p(len_trim(p) + 1), c_b(64))
    call str_to_c(trim(p), c_p)
    rc = c_list_dir_entries(c_p, c_b, 64_c_int)
@@ -162,10 +162,9 @@ end function dir_exists
 
 subroutine resolve_abs_dir(d)
    character(len=*), intent(inout) :: d
-   character(len=1024) :: cwd
-   integer :: ios
-   call get_environment_variable("PWD", cwd, status=ios)
-   if (trim(d) == "." .and. ios == 0 .and. len_trim(cwd) > 0) then
+   character(len=:),allocatable    :: cwd
+   cwd=get_env('PWD')
+   if (trim(d) == "." .and.len_trim(cwd) > 0) then
       d = trim(cwd)
    end if
 end subroutine resolve_abs_dir
