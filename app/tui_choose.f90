@@ -260,8 +260,8 @@ contains
    subroutine cg_handle_mouse(this, mev, handled)
       class(choosegrid_t), intent(inout) :: this
       type(mouse_event_t), intent(in)    :: mev
-      logical, intent(out) :: handled
-      integer :: vis_rows, max_scr, row_hit, col_hit, idx, track_col, rel_r
+      logical, intent(out)               :: handled
+      integer                            :: vis_rows, max_scr, row_hit, col_hit, idx, track_col, rel_r
       handled = .false.
       if (.not. allocated(this%items)) return
       call this%compute_grid()
@@ -311,13 +311,14 @@ contains
          end if
       end if
    end subroutine cg_handle_mouse
+
    subroutine cg_draw(this, buf)
-      class(choosegrid_t), intent(in) :: this
-      type(screen_buf_t), intent(inout) :: buf
-      integer :: vis_rows, i, c, r_idx, idx, total, thumb_r, fg
-      integer :: cell_c, cell_w, max_c
-      logical :: is_sel
-      character(kind=ucs4, len=1) :: glyph, pfx
+      class(choosegrid_t), intent(in)          :: this
+      type(screen_buf_t), intent(inout)        :: buf
+      integer                                  :: vis_rows, i, c, r_idx, idx, total, thumb_r, fg
+      integer                                  :: cell_c, cell_w, max_c
+      logical                                  :: is_sel
+      character(kind=ucs4, len=1)              :: glyph, pfx
       character(kind=ucs4, len=:), allocatable :: line_txt, prompt_txt
       call this%draw_border(buf)
       vis_rows = this%height - 2
@@ -380,49 +381,49 @@ program tui_choose
    use M_boxes
    use M_tui_choose_mod
    implicit none
-   type(textbox_t) :: prompt_lbl, status_bar
-   type(choosegrid_t) :: cgrid
-   type(button_t) :: btn_ok, btn_can
+   type(textbox_t)               :: prompt_lbl, status_bar
+   type(choosegrid_t)            :: cgrid
+   type(button_t)                :: btn_ok, btn_can
    character(len=:), allocatable :: prompt_str, search_str
-   logical :: multi_mode
-   integer :: tr, tc, n_items
-   character(len=*), parameter :: help_text(*) = [character(len=80) :: &
-      'NAME ', &
-      ' tui_choose(1) - [M_boxes] interactive single- or multi-choice TUI selector ', &
-      ' ', &
-      'SYNOPSIS ', &
-      ' tui_choose [OPTION...] [--prompt "PROMPT"] [--multi F] [--columns N] ', &
-      ' [--limit N] [--selected N] [--search "PAT"] ', &
-      ' ', &
-      'DESCRIPTION ', &
+   logical                       :: multi_mode
+   integer                       :: tr, tc, n_items
+   character(len=*), parameter   :: help_text(*) = [character(len=80) :: &
+      'NAME                                                                         ', &
+      ' tui_choose(1) - [M_boxes] interactive single- or multi-choice TUI selector  ', &
+      '                                                                             ', &
+      'SYNOPSIS                                                                     ', &
+      ' tui_choose [OPTION...] [--prompt "PROMPT"] [--multi F] [--columns N]        ', &
+      ' [--limit N] [--selected N] [--search "PAT"]                                 ', &
+      '                                                                             ', &
+      'DESCRIPTION                                                                  ', &
       ' Presents a list of choices passed on the command line (or read one per line ', &
-      ' from stdin if no positional arguments are given) and writes the selected ', &
-      ' item(s) to stdout. Automatically arranges items into multiple columns like ', &
-      ' ls(1) when a single column would exceed the current terminal height. ', &
-      ' ', &
-      'OPTIONS ', &
-      ' OPTION... Choice strings (reads stdin lines if omitted). ', &
-      ' --prompt, -p STR Header prompt text (default: "Select an option:"). ', &
-      ' --multi, -m Allow toggling multiple selections with Space. ', &
-      ' --columns, -c N Force N display columns (default: 0 = auto multi- column). ', &
-      ' --limit, -l N Maximum items to print in --multi mode (0 = unlimited). ', &
-      ' --selected, -i N Initial 1-based highlighted item index (default: 1). ', &
-      ' --search, -s PAT Initial search pattern to jump to matching choice. ', &
-      ' ', &
-      'CONTROLS ', &
-      ' Up / Down / j / k / e / y Move selection up / down within column ', &
-      ' Left / Right / h / l Move selection across columns ', &
-      ' PgUp / PgDn / f / b Scroll menu list up / down by one page ', &
-      ' d / u / Ctrl+D / Ctrl+U Scroll menu list half-page down / up ', &
-      ' g / Home, G / End Jump to first / last choice ', &
-      ' Space Toggle checkbox (in --multi) or select ', &
-      ' Enter / [ Select ] Confirm selection and print to stdout ', &
-      ' / or ? Incremental search (n/N for next/prev) ', &
-      ' Esc / Ctrl+Q / q / [ Cancel ] Abort with exit status 1 ', &
-      ' ', &
-      'EXAMPLES ', &
-      ' COLOR=$(tui_choose -p "Pick color:" "red" "green" "blue") ', &
-      ' FILES=$(ls *.f90 | tui_choose --multi -p "Select Fortran files:") ', &
+      ' from stdin if no positional arguments are given) and writes the selected    ', &
+      ' item(s) to stdout. Automatically arranges items into multiple columns like  ', &
+      ' ls(1) when a single column would exceed the current terminal height.        ', &
+      '                                                                             ', &
+      'OPTIONS                                                                      ', &
+      ' OPTION... Choice strings (reads stdin lines if omitted).                    ', &
+      ' --prompt, -p STR Header prompt text (default: "Select an option:").         ', &
+      ' --multi, -m Allow toggling multiple selections with Space.                  ', &
+      ' --columns, -c N Force N display columns (default: 0 = auto multi- column).  ', &
+      ' --limit, -l N Maximum items to print in --multi mode (0 = unlimited).       ', &
+      ' --selected, -i N Initial 1-based highlighted item index (default: 1).       ', &
+      ' --search, -s PAT Initial search pattern to jump to matching choice.         ', &
+      '                                                                             ', &
+      'CONTROLS                                                                     ', &
+      ' Up / Down / j / k / e / y Move selection up / down within column            ', &
+      ' Left / Right / h / l Move selection across columns                          ', &
+      ' PgUp / PgDn / f / b Scroll menu list up / down by one page                  ', &
+      ' d / u / Ctrl+D / Ctrl+U Scroll menu list half-page down / up                ', &
+      ' g / Home, G / End Jump to first / last choice                               ', &
+      ' Space Toggle checkbox (in --multi) or select                                ', &
+      ' Enter / [ Select ] Confirm selection and print to stdout                    ', &
+      ' / or ? Incremental search (n/N for next/prev)                               ', &
+      ' Esc / Ctrl+Q / q / [ Cancel ] Abort with exit status 1                      ', &
+      '                                                                             ', &
+      'EXAMPLES                                                                     ', &
+      ' COLOR=$(tui_choose -p "Pick color:" "red" "green" "blue")                   ', &
+      ' FILES=$(ls *.f90 | tui_choose --multi -p "Select Fortran files:")           ', &
       '' ]
    call set_args( &
       ' --prompt:p "Select an option:" ' // &
@@ -491,18 +492,20 @@ program tui_choose
    if (.not. cg_accepted) stop 1
    call emit_selected(multi_mode, iget('limit'))
 contains
+
    subroutine get_term_size_wrapper(rows, cols)
       integer, intent(out) :: rows, cols
-      integer(c_int) :: r, c
+      integer(c_int)       :: r, c
       call get_term_size(r, c)
       rows = merge(int(r), 24, r > 0)
       cols = merge(int(c), 80, c > 0)
    end subroutine get_term_size_wrapper
+
    subroutine load_choices(items)
       type(ucs4_item_t), allocatable, intent(out) :: items(:)
-      type(ucs4_item_t), allocatable :: tmp(:)
-      character(len=:), allocatable :: line
-      integer :: i, n, cap, ier
+      type(ucs4_item_t), allocatable              :: tmp(:)
+      character(len=:), allocatable               :: line
+      integer                                     :: i, n, cap, ier
       if (size(unnamed) > 0) then
          n = size(unnamed)
          allocate(items(n))
@@ -539,10 +542,10 @@ contains
       end if
    end subroutine load_choices
    function read_unbounded_line(lun, line) result(ier)
-      integer, intent(in) :: lun
+      integer, intent(in)                        :: lun
       character(len=:), allocatable, intent(out) :: line
-      integer :: ier, isize
-      character(len=1024) :: buf
+      integer                                    :: ier, isize
+      character(len=1024)                        :: buf
       line = ''
       do
          read(lun, pad='yes', iostat=ier, fmt='(A)', advance='no', size=isize) buf
@@ -558,9 +561,10 @@ contains
          end if
       end do
    end function read_unbounded_line
+
    subroutine on_choose_resize(rows, cols)
       integer, intent(in) :: rows, cols
-      integer :: pidx, lidx, okidx, canidx, sidx, list_h, btn_r, w_box
+      integer             :: pidx, lidx, okidx, canidx, sidx, list_h, btn_r, w_box
       w_box = max(24, cols - 3)
       list_h = max(4, rows - 5)
       btn_r = 2 + list_h
@@ -585,8 +589,9 @@ contains
          cg_app%widgets(sidx)%item%width = max(10, cols)
       end if
    end subroutine on_choose_resize
+
    subroutine on_choose_key(key_code, handled)
-      integer, intent(in) :: key_code
+      integer, intent(in)  :: key_code
       logical, intent(out) :: handled
       handled = .false.
       if (key_code == ichar('q') .or. key_code == ichar('Q')) then
@@ -595,9 +600,10 @@ contains
          handled = .true.
       end if
    end subroutine on_choose_key
+
    subroutine apply_initial_search(query)
       character(len=*), intent(in) :: query
-      integer :: idx
+      integer                      :: idx
       idx = cg_app%find_idx('ch_list')
       if (idx <= 0) return
       select type (cg => cg_app%widgets(idx)%item)
@@ -607,10 +613,11 @@ contains
          call cg_search_next(cg, reverse=.false., inclusive=.true.)
       end select
    end subroutine apply_initial_search
+
    subroutine emit_selected(is_multi, max_out)
       logical, intent(in) :: is_multi
       integer, intent(in) :: max_out
-      integer :: idx, k, printed
+      integer             :: idx, k, printed
       idx = cg_app%find_idx('ch_list')
       if (idx <= 0) return
       select type (cg => cg_app%widgets(idx)%item)
@@ -632,4 +639,5 @@ contains
          end if
       end select
    end subroutine emit_selected
+
 end program tui_choose
