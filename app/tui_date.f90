@@ -16,7 +16,7 @@ program tui_date
     ' widget available to M_boxes/M_tui users from programs can be used to read      ', &
     ' dates for use in shell scripts.                                                ', &
     '                                                                                ', &
-    '   Select Date (Arrows/Click=Pick, ENTER/Done=Accept, ESC=▸                     ', &
+    '   Select Date (Arrows/Click=Pick, ENTER/Done=Accept, ESC=Cancel)               ', &
     '   ┌─ Selected ───────────────────────────────────────────┐                     ', &
     '   │ 2026-12-17T22:55:10                                  │                     ', &
     '   └──────────────────────────────────────────────────────┘                     ', &

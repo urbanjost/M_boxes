@@ -1,44 +1,45 @@
+
 program tui_file
    use M_CLI2, only : set_args, sget, lget, specified
    use M_filepicker
    implicit none
-   character(len=:),allocatable  :: prompt
-   character(len=:),allocatable  :: result_path
+   character(len=:), allocatable :: prompt
+   character(len=:), allocatable :: result_path
    logical                       :: cancelled
-   character(len=*),parameter    :: help_text(*)=[character(len=80) :: &
-    !12345678901234567890123456789012345678901234567890123456789012345678901234567890!
-    'NAME                                                                            ', &
-    ' tui_file(1) - [M_boxes] prompt for a numeric value using a TUI-based           ', &
-    '               numeric keypad calculator widget                                 ', &
-    'SYNOPSIS                                                                        ', &
-    '    tui_file [--prompt " "] [--initial " "] [--dir F]                           ', &
-    'DESCRIPTION                                                                     ', &
-    ' Call the file-finder widget directly and write the result                      ', &
-    ' to stdout so the same interface available to M_boxes/M_tui users from          ', &
-    ' programs can be used to read filenames for use in shell scripts from a         ', &
-    ' TUI (Terminal User Interface)                                                  ', &
-    'EXAMPLE                                                                         ', &
-    ' Usage from a bash(1) shell script:                                             ', &
-    '                                                                                ', &
-    '    #!/bin/bash                                                                 ', &
-    '    FILE=$(tui_file -p "Select File" -i "" </dev/tty)                           ', &
-    '    echo FILE $FILE                                                             ', &
-    '    DIR=$(tui_file -p "Select Directory" -i "" --dir </dev/tty)                 ', &
-    '    echo DIR $DIR                                                               ', &
-    '    exit                                                                        ', &
-    '' ]
-    !12345678901234567890123456789012345678901234567890123456789012345678901234567890!
+   character(len=*), parameter   :: help_text(*) = [character(len=80) :: &
+      'NAME                                                                            ', &
+      '   tui_file(1) - [M_boxes] interactive TUI file and directory browser           ', &
+      '                                                                                ', &
+      'SYNOPSIS                                                                        ', &
+      '   tui_file [--prompt "PROMPT"] [--initial "PATH_OR_PATTERN"] [--dir F]         ', &
+      '                                                                                ', &
+      'DESCRIPTION                                                                     ', &
+      '   Opens an interactive terminal file or directory picker and writes the        ', &
+      '   selected path to stdout. Plain filter text matches filenames starting with   ', &
+      '   the entered prefix (case-insensitive); use "*" or "?" wildcards for globs    ', &
+      '   or substring matches (e.g. "*test*").                                        ', &
+      '                                                                                ', &
+      'OPTIONS                                                                         ', &
+      '   --prompt, -p STR    Header prompt text shown at the top of the screen.       ', &
+      '   --initial, -i STR   Initial directory, prefix, or glob pattern (e.g. "*.f90")', &
+      '   --dir, -d           Select directories only instead of files.                ', &
+      '                                                                                ', &
+      'EXAMPLES                                                                        ', &
+      '   FILE=$(tui_file -p "Select Fortran File" -i "*.f90" </dev/tty)               ', &
+      '   MOD=$(tui_file -p "Select M_ Module" -i "M_" </dev/tty)                      ', &
+      '   DIR=$(tui_file -p "Select Output Directory" --dir </dev/tty)                 ', &
+      '' ]
 
-   call set_args('--prompt:p " " --initial:i " " --dir:d F',help_text=help_text)
-   if(.not.specified('prompt'))then
-      if(lget('dir'))then
+   call set_args('--prompt:p " " --initial:i " " --dir:d F', help_text=help_text)
+   if (.not. specified('prompt')) then
+      if (lget('dir')) then
          prompt = "Select Directory (ENTER=Open, Select=Choose, ESC=Cancel)"
       else
          prompt = "Select File (ENTER=Open/Select, ESC=Cancel)"
-      endif
+      end if
    else
-      prompt=sget('prompt')
-   endif
+      prompt = sget('prompt')
+   end if
 
    call virtual_file_input( &
       prompt       = prompt, &
