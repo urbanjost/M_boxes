@@ -12,6 +12,7 @@ module M_boxes
    public :: utf8_to_ucs4, ucs4_to_utf8, wrap_ucs4_lines
    public :: COLOR_DEFAULT, COLOR_BLACK, COLOR_RED, COLOR_GREEN, COLOR_YELLOW
    public :: COLOR_BLUE, COLOR_CYAN, COLOR_WHITE
+   public :: theme_t, set_theme, global_theme
 
    public :: button_callback_iface, checkbox_callback_iface
    public :: select_callback_iface, resize_callback_iface
@@ -91,7 +92,6 @@ module M_boxes
       character(kind=ucs4, len=:), allocatable :: text
    end type ucs4_item_t
 
-
    type :: mouse_event_t
       integer :: button = 0
       integer :: row = 0
@@ -121,6 +121,22 @@ module M_boxes
       procedure :: put_string => buf_put_string
    end type screen_buf_t
 
+   ! Default theme: 'dark' (256-color charcoal canvas 235, slate panel 237, bright white 255)
+   type :: theme_t
+      character(len=16) :: name      = 'dark'
+      integer           :: canvas_bg = 235
+      integer           :: panel_bg  = 237
+      integer           :: bar_bg    = 24
+      integer           :: bar_fg    = 255
+      integer           :: text_fg   = 255
+      integer           :: value_fg  = 87
+      integer           :: focus_fg  = 220
+      integer           :: ok_fg     = 114
+      integer           :: warn_fg   = 203
+   end type theme_t
+
+   type(theme_t), save         :: global_theme
+   logical, save, private      :: theme_env_checked = .false.
 
    abstract interface
       subroutine button_callback_iface()
@@ -530,7 +546,9 @@ contains
 
    subroutine buf_clear(this)
       class(screen_buf_t), intent(inout) :: this
-      if (allocated(this%cells)) this%cells = cell_t()
+      if (allocated(this%cells)) then
+         this%cells = cell_t(ch=ucs4_" ", fg=global_theme%text_fg, bg=global_theme%canvas_bg)
+      end if
    end subroutine buf_clear
 
    subroutine buf_put_char(this, r, c, ch, fg, bg, bold, inverse)
@@ -700,7 +718,7 @@ contains
       end if
       if (this%width < 4 .or. this%height < 3) return
       if (this%has_focus) then
-         border_fg = COLOR_YELLOW
+         border_fg = global_theme%focus_fg
          tl = DBOX_TL; tr = DBOX_TR; bl = DBOX_BL; br = DBOX_BR; h = DBOX_H; v = DBOX_V
       else if (this%rounded) then
          border_fg = this%fg_color
@@ -826,11 +844,11 @@ contains
             end if
             if (scr > 0) then
                call buf%put_char(this%row + r_off, this%col + c_off, SCROLL_L, &
-                  fg=COLOR_YELLOW, bg=this%bg_color, bold=.true., inverse=this%inverse_bar)
+                  fg=global_theme%focus_fg, bg=this%bg_color, bold=.true., inverse=this%inverse_bar)
             end if
             if (end_idx < total_len) then
                call buf%put_char(this%row + r_off, this%col + c_off + max_c - 1, SCROLL_R, &
-                  fg=COLOR_YELLOW, bg=this%bg_color, bold=.true., inverse=this%inverse_bar)
+                  fg=global_theme%focus_fg, bg=this%bg_color, bold=.true., inverse=this%inverse_bar)
             end if
          end block
       end if
@@ -943,7 +961,7 @@ contains
             fg=this%fg_color, bg=this%bg_color, inverse=this%has_focus)
          if (this%has_focus) then
             call buf%put_char(draw_r, this%col, FOCUS_MARK, &
-               fg=COLOR_YELLOW, bg=this%bg_color, bold=.true., inverse=.true.)
+               fg=global_theme%focus_fg, bg=this%bg_color, bold=.true., inverse=.true.)
          end if
          if (allocated(this%title) .and. len(this%title) > 0) then
             max_t = min(len(this%title), max(1, this%width - 10))
@@ -967,9 +985,9 @@ contains
       if (this%cursor_pos < scr) scr = this%cursor_pos
       if (this%cursor_pos >= scr + vis_w) scr = this%cursor_pos - vis_w + 1
       scr = max(0, scr)
-      if (scr > 0) call buf%put_char(draw_r, start_c - 1, SCROLL_L, fg=COLOR_YELLOW, bg=this%bg_color, bold=.true.)
+      if (scr > 0) call buf%put_char(draw_r, start_c - 1, SCROLL_L, fg=global_theme%focus_fg, bg=this%bg_color, bold=.true.)
       if (scr + vis_w < val_len) &
-         call buf%put_char(draw_r, start_c + vis_w, SCROLL_R, fg=COLOR_YELLOW, bg=this%bg_color, bold=.true.)
+         call buf%put_char(draw_r, start_c + vis_w, SCROLL_R, fg=global_theme%focus_fg, bg=this%bg_color, bold=.true.)
       do i = 0, vis_w - 1
          idx = scr + i + 1
          c_pos = start_c + i
@@ -983,7 +1001,7 @@ contains
          end if
          is_cur = (this%has_focus .and. (scr + i == this%cursor_pos))
          if (idx <= val_len .or. is_cur .or. this%inline) then
-            call buf%put_char(draw_r, c_pos, ch, fg=COLOR_CYAN, &
+            call buf%put_char(draw_r, c_pos, ch, fg=global_theme%value_fg, &
                bg=this%bg_color, bold=this%has_focus, inverse=(is_cur .neqv. (this%inline .and. this%has_focus)))
          end if
       end do
@@ -1067,7 +1085,7 @@ contains
       pad = max(0, (inner_w - len(text_out)) / 2)
       if (this%has_focus) then
          call buf%put_string(draw_r, start_c + pad, text_out, &
-            fg=COLOR_YELLOW, bg=this%bg_color, bold=.true., inverse=.true.)
+            fg=global_theme%focus_fg, bg=this%bg_color, bold=.true., inverse=.true.)
       else
          call buf%put_string(draw_r, start_c + pad, text_out, &
             fg=this%fg_color, bg=this%bg_color, bold=.true.)
@@ -1153,7 +1171,7 @@ contains
          c_off = 2
          if (this%has_focus) then
             call buf%put_char(this%row, this%col, FOCUS_MARK, &
-               fg=COLOR_YELLOW, bg=this%bg_color, bold=.true., inverse=.true.)
+               fg=global_theme%focus_fg, bg=this%bg_color, bold=.true., inverse=.true.)
          end if
       else
          call this%draw_border(buf)
@@ -1165,7 +1183,7 @@ contains
       box_icon = merge(CHK_ON, CHK_OFF, this%checked)
       line = box_icon // ucs4_" " // this%label
       max_c = min(len(line), max(1, this%width - c_off - 1))
-      fg = merge(COLOR_GREEN, this%fg_color, this%checked)
+      fg = merge(global_theme%ok_fg, this%fg_color, this%checked)
 
       call buf%put_string(this%row + r_off, this%col + c_off, line(1:max_c), &
          fg=fg, bg=this%bg_color, bold=this%has_focus, inverse=(this%inline .and. this%has_focus))
@@ -1347,7 +1365,6 @@ contains
 
    end subroutine textlog_handle_key
 
-
    subroutine textlog_draw(this, buf)
       class(textlog_t), intent(in)             :: this
       type(screen_buf_t), intent(inout)        :: buf
@@ -1385,7 +1402,7 @@ contains
                         if (mpos == 0) exit
                         mpos = scan_p + mpos - 1
                         call buf%put_string(this%row + i, this%col + 2 + mpos - 1, &
-                           slice(mpos:mpos+qlen-1), fg=COLOR_YELLOW, bg=this%bg_color, &
+                           slice(mpos:mpos+qlen-1), fg=global_theme%focus_fg, bg=this%bg_color, &
                            bold=.true., inverse=.true.)
                         scan_p = mpos + qlen
                      end do
@@ -1401,7 +1418,7 @@ contains
             end do
             thumb_row = 1 + nint(real(this%scroll_offset) / real(total_lines - visible_rows) * (visible_rows - 1))
             call buf%put_char(this%row + thumb_row, this%col + this%width - 2, BAR_FULL, &
-               fg=COLOR_YELLOW, bg=this%bg_color, bold=.true.)
+               fg=global_theme%focus_fg, bg=this%bg_color, bold=.true.)
          end if
       end if
 
@@ -1411,7 +1428,7 @@ contains
          prompt_txt = ucs4_" " // pfx // this%search_query // ucs4_"_ "
          if (len(prompt_txt) > this%width - 4) prompt_txt = prompt_txt(1:this%width-4)
          call buf%put_string(this%row + this%height - 1, this%col + 2, prompt_txt, &
-            fg=COLOR_YELLOW, bg=this%bg_color, bold=.true., inverse=.true.)
+            fg=global_theme%focus_fg, bg=this%bg_color, bold=.true., inverse=.true.)
       end if
    end subroutine textlog_draw
 
@@ -1833,6 +1850,7 @@ contains
       end if
    end subroutine dd_handle_mouse
 
+
    subroutine dd_draw(this, buf)
       class(dropdown_t), intent(in)            :: this
       type(screen_buf_t), intent(inout)        :: buf
@@ -1848,7 +1866,7 @@ contains
             fg=this%fg_color, bg=this%bg_color, inverse=this%has_focus)
          if (this%has_focus) then
             call buf%put_char(this%row, this%col, FOCUS_MARK, &
-               fg=COLOR_YELLOW, bg=this%bg_color, bold=.true., inverse=.true.)
+               fg=global_theme%focus_fg, bg=this%bg_color, bold=.true., inverse=.true.)
          end if
          val_r = this%row
          val_c = this%col + 2
@@ -1863,9 +1881,9 @@ contains
          max_w = max(1, arr_c - val_c - 1)
          max_c = min(len(cur_txt), max_w)
          call buf%put_string(val_r, val_c, cur_txt(1:max_c), &
-            fg=COLOR_CYAN, bg=this%bg_color, bold=this%has_focus, inverse=this%has_focus)
+            fg=global_theme%value_fg, bg=this%bg_color, bold=this%has_focus, inverse=this%has_focus)
          call buf%put_char(val_r, arr_c, arrow, &
-            fg=COLOR_YELLOW, bg=this%bg_color, bold=.true., inverse=this%has_focus)
+            fg=global_theme%focus_fg, bg=this%bg_color, bold=.true., inverse=this%has_focus)
          list_base = this%row
       else
          call this%draw_border(buf)
@@ -1875,9 +1893,9 @@ contains
          arr_c = this%col + this%width - 3
          max_c = min(len(cur_txt), this%width - 6)
          call buf%put_string(val_r, val_c, cur_txt(1:max_c), &
-            fg=COLOR_CYAN, bg=this%bg_color, bold=this%has_focus)
+            fg=global_theme%value_fg, bg=this%bg_color, bold=this%has_focus)
          call buf%put_char(val_r, arr_c, arrow, &
-            fg=COLOR_YELLOW, bg=this%bg_color, bold=.true.)
+            fg=global_theme%focus_fg, bg=this%bg_color, bold=.true.)
          list_base = this%row + 2
       end if
       if (this%expanded .and. this%width >= 6) then
@@ -1887,12 +1905,12 @@ contains
             max_c = min(len(this%options(i)%text), this%width - 4)
             row_txt(2:1+max_c) = this%options(i)%text(1:max_c)
             call buf%put_string(list_r, this%col, BOX_V // row_txt // BOX_V, &
-               fg=COLOR_YELLOW, bg=this%bg_color, &
+               fg=global_theme%focus_fg, bg=this%bg_color, &
                bold=(i == this%selected), inverse=(i == this%selected))
          end do
          call buf%put_string(list_base + size(this%options) + 1, this%col, &
             RBOX_BL // repeat(BOX_H, this%width - 2) // RBOX_BR, &
-            fg=COLOR_YELLOW, bg=this%bg_color, bold=.true.)
+            fg=global_theme%focus_fg, bg=this%bg_color, bold=.true.)
       end if
    end subroutine dd_draw
 
@@ -1905,11 +1923,18 @@ contains
       call grow_widget_array(this%widgets, w)
       if (allocated(this%widgets)) then
          n = size(this%widgets)
+         if (this%widgets(n)%item%bg_color == COLOR_DEFAULT) then
+            this%widgets(n)%item%bg_color = global_theme%panel_bg
+         end if
+         if (this%widgets(n)%item%fg_color == COLOR_WHITE) then
+            this%widgets(n)%item%fg_color = global_theme%text_fg
+         end if
          if (this%focused_idx == 0 .and. this%widgets(n)%item%focusable) then
             this%focused_idx = n
             this%widgets(n)%item%has_focus = .true.
          end if
       end if
+
    end subroutine screen_add_widget
 
    subroutine grow_widget_array(widgets, w)
@@ -2051,10 +2076,18 @@ contains
                   write(unit_num, '(A, "[", I0, ";", I0, ";39;49m")', advance='no') &
                      ESC, b_code, inv_code
                else
-                  actual_bg = cell%bg
-                  if (actual_bg >= 30 .and. actual_bg <= 39) actual_bg = actual_bg + 10
-                  write(unit_num, '(A, "[", I0, ";", I0, ";", I0, ";", I0, "m")', advance='no') &
-                     ESC, b_code, inv_code, cell%fg, actual_bg
+                  write(unit_num, '(A, "[", I0, ";", I0)', advance='no') ESC, b_code, inv_code
+                  if (cell%fg >= 30 .and. cell%fg <= 39) then
+                     write(unit_num, '(";", I0)', advance='no') cell%fg
+                  else
+                     write(unit_num, '(";38;5;", I0)', advance='no') max(0, min(255, cell%fg))
+                  end if
+                  if (cell%bg >= 30 .and. cell%bg <= 39) then
+                     write(unit_num, '(";", I0, "m")', advance='no') cell%bg + 10
+                  else
+                     write(unit_num, '(";48;5;", I0, "m")', advance='no') max(0, min(255, cell%bg))
+                  end if
+                  write(unit_num, '(A)', advance='no') ''
                end if
                cur_fg = cell%fg; cur_bg = cell%bg
                cur_bold = cell%bold; cur_inv = cell%inverse
@@ -2738,6 +2771,15 @@ contains
       integer(c_int)                 :: r, c
       type(mouse_event_t)            :: mev
       logical                        :: handled, hit
+
+      if (.not. theme_env_checked) then
+         block
+            character(len=:), allocatable :: t_env
+            t_env = get_env('M_BOXES_THEME')
+            if (len_trim(t_env) > 0) call set_theme(t_env)
+            theme_env_checked = .true.
+         end block
+      end if
       if (.not. mono_env_checked) then
          call get_environment_variable('NO_COLOR', length=env_len)
          if (env_len > 0) global_monochrome = .true.
@@ -2864,6 +2906,52 @@ contains
       call disable_raw_mode()
       write(this%ui_unit, '(A, "[2J", A, "[H", A, "[?25h")') ESC, ESC, ESC
    end subroutine screen_run_loop
+
+   subroutine set_theme(spec)
+      character(len=*), intent(in)  :: spec
+      character(len=16)             :: name
+      character(len=:), allocatable :: nml_line
+      integer                       :: canvas_bg, panel_bg, bar_bg, bar_fg
+      integer                       :: text_fg, value_fg, focus_fg, ok_fg, warn_fg
+      integer                       :: ios
+      namelist /theme/ name, canvas_bg, panel_bg, bar_bg, bar_fg, &
+                       text_fg, value_fg, focus_fg, ok_fg, warn_fg
+
+      if (index(spec, '=') > 0) then
+         ! Start from current theme defaults, then override via namelist
+         name = global_theme%name
+         canvas_bg = global_theme%canvas_bg; panel_bg = global_theme%panel_bg
+         bar_bg    = global_theme%bar_bg;    bar_fg   = global_theme%bar_fg
+         text_fg   = global_theme%text_fg;   value_fg = global_theme%value_fg
+         focus_fg  = global_theme%focus_fg;  ok_fg    = global_theme%ok_fg
+         warn_fg   = global_theme%warn_fg
+         nml_line='&theme ' // trim(spec) // ' /'
+         read(nml_line, nml=theme, iostat=ios)
+         if (ios == 0) then
+            global_theme = theme_t(name=name, canvas_bg=canvas_bg, panel_bg=panel_bg, &
+               bar_bg=bar_bg, bar_fg=bar_fg, text_fg=text_fg, value_fg=value_fg, &
+               focus_fg=focus_fg, ok_fg=ok_fg, warn_fg=warn_fg)
+         end if
+         return
+      end if
+
+      select case (trim(adjustl(spec)))
+       case ('mc', 'MC', 'classic', 'CLASSIC') ! Midnight Commander / fman bright blue
+         global_theme = theme_t(name='mc', canvas_bg=18, panel_bg=19, &
+            bar_bg=37, bar_fg=16, text_fg=231, value_fg=159, &
+            focus_fg=226, ok_fg=120, warn_fg=210)
+       case ('light', 'LIGHT') ! High-contrast daylight theme
+         global_theme = theme_t(name='light', canvas_bg=254, panel_bg=255, &
+            bar_bg=25, bar_fg=255, text_fg=16, value_fg=24, &
+            focus_fg=130, ok_fg=28, warn_fg=160)
+       case ('terminal', 'TERMINAL', 'default', 'DEFAULT') ! Native terminal colors
+         global_theme = theme_t(name='terminal', canvas_bg=COLOR_DEFAULT, panel_bg=COLOR_DEFAULT, &
+            bar_bg=COLOR_BLUE, bar_fg=COLOR_WHITE, text_fg=COLOR_WHITE, &
+            value_fg=COLOR_CYAN, focus_fg=COLOR_YELLOW, ok_fg=COLOR_GREEN, warn_fg=COLOR_RED)
+       case default ! 'dark'
+         global_theme = theme_t()
+      end select
+   end subroutine set_theme
 
    subroutine save_numbered_capture(scr)
       class(screen_t), intent(inout) :: scr
