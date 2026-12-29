@@ -88,7 +88,7 @@ program tui_confirm
 
    if (has_panel) then
       call msg_box%init(row=start_r, col=start_c, width=box_w, height=box_h - 4, &
-         title=title_str, fg_color=COLOR_WHITE, word_wrap=.true., id='cf_panel')
+         title=title_str, word_wrap=.true., id='cf_panel')
       call app%add_widget(msg_box)
 
       if (len_trim(msg_str) > 0)  call append_escaped_lines(trim(msg_str))
@@ -105,12 +105,14 @@ program tui_confirm
       end if
 
       call prompt_lbl%init(row=start_r + box_h - 4, col=start_c, width=box_w, height=1, &
-         title='', text=prompt_str, fg_color=COLOR_YELLOW, borderless=.true., id='cf_prompt')
+         title='', text=prompt_str, fg_color=global_theme%focus_fg, borderless=.true., id='cf_prompt')
       call app%add_widget(prompt_lbl)
+      app%widgets(size(app%widgets))%item%bg_color = global_theme%canvas_bg
    else
       call prompt_lbl%init(row=start_r, col=start_c, width=box_w, height=1, &
-         title='', text=prompt_str, fg_color=COLOR_YELLOW, borderless=.true., id='cf_prompt')
+         title='', text=prompt_str, fg_color=global_theme%focus_fg, borderless=.true., id='cf_prompt')
       call app%add_widget(prompt_lbl)
+      app%widgets(size(app%widgets))%item%bg_color = global_theme%canvas_bg
    end if
 
    call btn_yes%init(row=btn_r, col=start_c + max(2, box_w/2 - 15), width=13, label=yes_lbl, &

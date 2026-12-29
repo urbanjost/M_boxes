@@ -86,9 +86,9 @@ program tui_log
 
    call status_bar%init(row=tr, col=1, width=tc, height=1, title='', &
       text=' j/k:Line  f/b:Page  g/G:Top/End  /:Search  n/N:Next/Prev  q:Quit', &
-      fg_color=COLOR_YELLOW, borderless=.true., word_wrap=.false., id='status')
-   status_bar%bg_color    = COLOR_BLUE
-   status_bar%inverse_bar = .true.
+      fg_color=global_theme%bar_fg, borderless=.true., word_wrap=.false., id='status')
+   status_bar%bg_color    = global_theme%bar_bg
+   status_bar%inverse_bar = .false.
    call app%add_widget(status_bar)
 
    ! Load lines from stdin or listed file(s)

@@ -335,42 +335,44 @@ contains
             cell_c = this%col + 1 + (c - 1) * this%col_width
             cell_w = min(this%col_width, (this%col + this%width - 2) - cell_c)
             if (cell_w <= 3) cycle
-            if (this%multi) then
-               glyph = merge(char(int(z'2611'), ucs4), char(int(z'2610'), ucs4), this%checked(idx))
-               fg = merge(COLOR_GREEN, COLOR_WHITE, this%checked(idx))
-            else
-               glyph = merge(char(int(z'25C9'), ucs4), char(int(z'25CB'), ucs4), is_sel)
-               fg = COLOR_WHITE
-            end if
-            if (is_sel) fg = COLOR_YELLOW
-            line_txt = glyph // ucs4_" " // this%items(idx)%text
-            max_c = min(len(line_txt), cell_w - 2)
-            call buf%put_string(this%row + i, cell_c, repeat(ucs4_" ", cell_w), &
-               fg=fg, bg=this%bg_color, inverse=is_sel)
-            if (is_sel) then
-               call buf%put_char(this%row + i, cell_c, char(int(z'25B8'), ucs4), &
-                  fg=COLOR_YELLOW, bg=this%bg_color, bold=.true., inverse=.true.)
-            end if
-            call buf%put_string(this%row + i, cell_c + 1, line_txt(1:max_c), &
-               fg=fg, bg=this%bg_color, bold=is_sel, inverse=is_sel)
-         end do
-      end do
-      if (this%n_rows > vis_rows) then
-         do i = 1, vis_rows
-            call buf%put_char(this%row + i, this%col + this%width - 2, char(int(z'2502'), ucs4), &
-               fg=COLOR_WHITE, bg=this%bg_color)
-         end do
-         thumb_r = 1 + nint(real(this%scroll_offset) / real(this%n_rows - vis_rows) * (vis_rows - 1))
-         call buf%put_char(this%row + thumb_r, this%col + this%width - 2, char(int(z'2588'), ucs4), &
-            fg=COLOR_YELLOW, bg=this%bg_color, bold=.true.)
-      end if
-      if (this%searching .and. this%width > 8) then
-         pfx = merge(ucs4_"?", ucs4_"/", this%search_backward)
-         prompt_txt = ucs4_" " // pfx // this%search_query // ucs4_"_ "
-         if (len(prompt_txt) > this%width - 4) prompt_txt = prompt_txt(1:this%width-4)
-         call buf%put_string(this%row + this%height - 1, this%col + 2, prompt_txt, &
-            fg=COLOR_YELLOW, bg=this%bg_color, bold=.true., inverse=.true.)
-      end if
+
+             if (this%multi) then
+                glyph = merge(char(int(z'2611'), ucs4), char(int(z'2610'), ucs4), this%checked(idx))
+                fg = merge(global_theme%ok_fg, this%fg_color, this%checked(idx))
+             else
+                glyph = merge(char(int(z'25C9'), ucs4), char(int(z'25CB'), ucs4), is_sel)
+                fg = this%fg_color
+             end if
+             if (is_sel) fg = global_theme%focus_fg
+             line_txt = glyph // ucs4_" " // this%items(idx)%text
+             max_c = min(len(line_txt), cell_w - 2)
+             call buf%put_string(this%row + i, cell_c, repeat(ucs4_" ", cell_w), &
+                fg=fg, bg=this%bg_color, inverse=is_sel)
+             if (is_sel) then
+                call buf%put_char(this%row + i, cell_c, char(int(z'25B8'), ucs4), &
+                   fg=global_theme%focus_fg, bg=this%bg_color, bold=.true., inverse=.true.)
+             end if
+             call buf%put_string(this%row + i, cell_c + 1, line_txt(1:max_c), &
+                fg=fg, bg=this%bg_color, bold=is_sel, inverse=is_sel)
+          end do
+       end do
+       if (this%n_rows > vis_rows) then
+          do i = 1, vis_rows
+             call buf%put_char(this%row + i, this%col + this%width - 2, char(int(z'2502'), ucs4), &
+                fg=this%fg_color, bg=this%bg_color)
+          end do
+          thumb_r = 1 + nint(real(this%scroll_offset) / real(this%n_rows - vis_rows) * (vis_rows - 1))
+          call buf%put_char(this%row + thumb_r, this%col + this%width - 2, char(int(z'2588'), ucs4), &
+             fg=global_theme%focus_fg, bg=this%bg_color, bold=.true.)
+       end if
+       if (this%searching .and. this%width > 8) then
+          pfx = merge(ucs4_"?", ucs4_"/", this%search_backward)
+          prompt_txt = ucs4_" " // pfx // this%search_query // ucs4_"_ "
+          if (len(prompt_txt) > this%width - 4) prompt_txt = prompt_txt(1:this%width-4)
+          call buf%put_string(this%row + this%height - 1, this%col + 2, prompt_txt, &
+             fg=global_theme%focus_fg, bg=this%bg_color, bold=.true., inverse=.true.)
+       end if
+
    end subroutine cg_draw
 end module M_tui_choose_mod
 
@@ -454,9 +456,11 @@ program tui_choose
    cg_app%term_cols = tc
    cg_app%on_resize => on_choose_resize
    cg_app%on_key => on_choose_key
-   call prompt_lbl%init(row=1, col=2, width=max(24, tc - 3), title='', height=1, &
-      text=prompt_str, fg_color=COLOR_CYAN, borderless=.true., id='ch_prompt')
-   call cg_app%add_widget(prompt_lbl)
+    call prompt_lbl%init(row=1, col=2, width=max(24, tc - 3), title='', height=1, &
+       text=prompt_str, fg_color=global_theme%value_fg, borderless=.true., id='ch_prompt')
+    call cg_app%add_widget(prompt_lbl)
+    cg_app%widgets(size(cg_app%widgets))%item%bg_color = global_theme%canvas_bg
+
    cgrid%row = 2
    cgrid%col = 2
    cgrid%width = max(24, tc - 3)
@@ -477,12 +481,12 @@ program tui_choose
    call btn_can%init(row=tr - 3, col=18, width=14, label='Cancel', &
       on_click=on_ch_cancel, fg_color=COLOR_RED, id='ch_can')
    call cg_app%add_widget(btn_can)
-   call status_bar%init(row=tr, col=1, width=tc, height=1, title='', &
-      text=' Arrows/hjkl:Move PgUp/PgDn:Page g/G:Top/End /:Search Enter:Accept q/Esc:Cancel', &
-      fg_color=COLOR_YELLOW, borderless=.true., word_wrap=.false., id='ch_status')
-   status_bar%bg_color = COLOR_BLUE
-   status_bar%inverse_bar = .true.
-   call cg_app%add_widget(status_bar)
+    call status_bar%init(row=tr, col=1, width=tc, height=1, title='', &
+       text=' Arrows/hjkl:Move PgUp/PgDn:Page g/G:Top/End /:Search Enter:Accept q/Esc:Cancel', &
+       fg_color=global_theme%bar_fg, borderless=.true., word_wrap=.false., id='ch_status')
+    status_bar%bg_color = global_theme%bar_bg
+    status_bar%inverse_bar = .false.
+    call cg_app%add_widget(status_bar)
    call on_choose_resize(tr, tc)
    if (len_trim(search_str) > 0) then
       call apply_initial_search(search_str)

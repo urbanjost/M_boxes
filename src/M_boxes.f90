@@ -1589,9 +1589,9 @@ contains
       bar_width = this%width - 4
       if (bar_width <= 0) return
       filled = nint(this%progress * bar_width)
-      call buf%put_string(this%row + 1, this%col + 2, &
-         repeat(BAR_FULL, filled) // repeat(BAR_EMPTY, bar_width - filled), &
-         fg=COLOR_GREEN, bg=this%bg_color, bold=.true.)
+       call buf%put_string(this%row + 1, this%col + 2, &
+          repeat(BAR_FULL, filled) // repeat(BAR_EMPTY, bar_width - filled), &
+          fg=global_theme%ok_fg, bg=this%bg_color, bold=.true.)
    end subroutine pb_draw
 
 ! --- RadioGroup ---
@@ -1713,7 +1713,7 @@ contains
       cur_c = this%col + 2
       do i = 1, size(this%options)
          icon = merge(RAD_ON, RAD_OFF, i == this%selected)
-         fg = merge(COLOR_GREEN, this%fg_color, i == this%selected)
+         fg = merge(global_theme%ok_fg, this%fg_color, i == this%selected)
          item_str = icon // ucs4_" " // this%options(i)%text
          if (.not. this%horizontal) then
             max_c = min(len(item_str), this%width - 4)
@@ -1923,6 +1923,14 @@ contains
       call grow_widget_array(this%widgets, w)
       if (allocated(this%widgets)) then
          n = size(this%widgets)
+         if (.not. theme_env_checked) then
+            block
+               character(len=:), allocatable :: t_env
+               t_env = get_env('M_BOXES_THEME')
+               if (len_trim(t_env) > 0) call set_theme(t_env)
+               theme_env_checked = .true.
+            end block
+         end if
          if (this%widgets(n)%item%bg_color == COLOR_DEFAULT) then
             this%widgets(n)%item%bg_color = global_theme%panel_bg
          end if
@@ -2039,24 +2047,24 @@ contains
             else
                cell = cell_t()
             end if
-            if (.not. full_redraw .and. c == out_cols .and. this%curr_buf%rows > out_rows) then
-               max_vr = this%curr_buf%rows - out_rows
-               thumb_pos = 1 + nint(real(this%view_row) / real(max_vr) * (out_rows - 1))
-               if (r == thumb_pos) then
-                  cell%ch = BAR_FULL; cell%fg = COLOR_YELLOW; cell%bold = .true.
-               else
-                  cell%ch = BOX_V; cell%fg = COLOR_WHITE; cell%bold = .false.
-               end if
-            end if
-            if (.not. full_redraw .and. r == out_rows .and. this%curr_buf%cols > out_cols) then
-               max_vc = this%curr_buf%cols - out_cols
-               thumb_pos = 1 + nint(real(this%view_col) / real(max_vc) * (out_cols - 1))
-               if (c == thumb_pos) then
-                  cell%ch = SCR_HTHUMB; cell%fg = COLOR_YELLOW; cell%bold = .true.
-               else
-                  cell%ch = BOX_H; cell%fg = COLOR_WHITE; cell%bold = .false.
-               end if
-            end if
+             if (.not. full_redraw .and. c == out_cols .and. this%curr_buf%rows > out_rows) then
+                max_vr = this%curr_buf%rows - out_rows
+                thumb_pos = 1 + nint(real(this%view_row) / real(max_vr) * (out_rows - 1))
+                if (r == thumb_pos) then
+                   cell%ch = BAR_FULL; cell%fg = global_theme%focus_fg; cell%bold = .true.
+                else
+                   cell%ch = BOX_V; cell%fg = global_theme%text_fg; cell%bold = .false.
+                end if
+             end if
+             if (.not. full_redraw .and. r == out_rows .and. this%curr_buf%cols > out_cols) then
+                max_vc = this%curr_buf%cols - out_cols
+                thumb_pos = 1 + nint(real(this%view_col) / real(max_vc) * (out_cols - 1))
+                if (c == thumb_pos) then
+                   cell%ch = SCR_HTHUMB; cell%fg = global_theme%focus_fg; cell%bold = .true.
+                else
+                   cell%ch = BOX_H; cell%fg = global_theme%text_fg; cell%bold = .false.
+                end if
+             end if
             if (need_diff) then
                prev_cell = this%prev_buf%cells(r, c)
                changed = (cell%ch /= prev_cell%ch) .or. (cell%fg /= prev_cell%fg) .or. &
@@ -2907,6 +2915,34 @@ contains
       write(this%ui_unit, '(A, "[2J", A, "[H", A, "[?25h")') ESC, ESC, ESC
    end subroutine screen_run_loop
 
+!>
+!!### NAME
+!!    set_theme(3f) - [M_boxes] select a built-in color theme or apply custom 256-color palette overrides
+!!    (LICENSE:PD)
+!!
+!!### SYNOPSIS
+!!
+!!    subroutine set_theme(spec)
+!!
+!!     character(len=*), intent(in) :: spec
+!!
+!!### DESCRIPTION
+!!    SET_THEME(3f) updates GLOBAL_THEME used by all M_boxes widgets and M_tui
+!!    screens. SPEC may be the name of a built-in preset ("dark", "mc",
+!!    "light", or "terminal") or a Fortran namelist key=value string
+!!    overriding individual 256-color (0..255) palette fields:
+!!
+!!       name, canvas_bg, panel_bg, bar_bg, bar_fg,
+!!       text_fg, value_fg, focus_fg, ok_fg, warn_fg
+!!
+!!    At startup, screen_run_loop() automatically reads the M_BOXES_THEME
+!!    environment variable and passes it to SET_THEME(3f) if set.
+!!
+!!### EXAMPLES
+!!
+!!    call set_theme('mc')
+!!    call set_theme('name="solarized" canvas_bg=234 panel_bg=235 focus_fg=136')
+!!
    subroutine set_theme(spec)
       character(len=*), intent(in)  :: spec
       character(len=16)             :: name
@@ -2915,7 +2951,7 @@ contains
       integer                       :: text_fg, value_fg, focus_fg, ok_fg, warn_fg
       integer                       :: ios
       namelist /theme/ name, canvas_bg, panel_bg, bar_bg, bar_fg, &
-                       text_fg, value_fg, focus_fg, ok_fg, warn_fg
+         text_fg, value_fg, focus_fg, ok_fg, warn_fg
 
       if (index(spec, '=') > 0) then
          ! Start from current theme defaults, then override via namelist

@@ -115,14 +115,16 @@ contains
       fp_app%on_resize => on_fp_resize
       fp_app%on_key    => on_fp_key
 
-      call title_lbl%init(row=1, col=2, width=76, title="", height=1, &
-         text=prompt, fg_color=COLOR_CYAN, borderless=.true., id="fp_title")
-      call fp_app%add_widget(title_lbl)
+       call title_lbl%init(row=1, col=2, width=76, title="", height=1, &
+          text=prompt, fg_color=global_theme%value_fg, borderless=.true., id="fp_title")
+       call fp_app%add_widget(title_lbl)
+       fp_app%widgets(size(fp_app%widgets))%item%bg_color = global_theme%canvas_bg
 
-      call path_lbl%init(row=2, col=2, width=76, title="", height=1, &
-         text="Dir: " // trim(cur_dir), fg_color=COLOR_GREEN, borderless=.true., &
-         word_wrap=.false., id="fp_dir")
-      call fp_app%add_widget(path_lbl)
+       call path_lbl%init(row=2, col=2, width=76, title="", height=1, &
+          text="Dir: " // trim(cur_dir), fg_color=global_theme%ok_fg, borderless=.true., &
+          word_wrap=.false., id="fp_dir")
+       call fp_app%add_widget(path_lbl)
+       fp_app%widgets(size(fp_app%widgets))%item%bg_color = global_theme%canvas_bg
 
       call filter_box%init(row=3, col=2, width=76, title="Filter (prefix, or * / ? glob)", &
          initial_val=trim(init_pat), fg_color=COLOR_CYAN, id="fp_filter")
@@ -632,25 +634,25 @@ contains
       if (.not. allocated(this%items)) return
       call sync_filter_if_changed()
       total = size(this%items)
-      do i = 1, vis_rows
-         idx = this%scroll_offset + i
-         if (idx <= total) then
-            is_sel = (idx == this%selected)
-            fg = merge(COLOR_CYAN, COLOR_WHITE, this%is_dir(idx))
-            if (is_sel) fg = COLOR_YELLOW
-            max_c = min(len(this%items(idx)%text), this%width - 5)
-            call buf%put_string(this%row + i, this%col + 2, &
-               this%items(idx)%text(1:max_c), &
-               fg=fg, bg=this%bg_color, bold=(this%is_dir(idx) .or. is_sel), inverse=is_sel)
-         end if
-      end do
-      if (total > vis_rows) then
-         thumb_r = 1 + nint(real(this%scroll_offset) / real(total - vis_rows) * (vis_rows - 1))
-         call buf%put_char(this%row + thumb_r, this%col + this%width - 2, char(int(z'2503'), ucs4), &
-            fg=COLOR_YELLOW, bg=this%bg_color, bold=.true.)
-      end if
+
+       do i = 1, vis_rows
+          idx = this%scroll_offset + i
+          if (idx <= total) then
+             is_sel = (idx == this%selected)
+             fg = merge(global_theme%value_fg, this%fg_color, this%is_dir(idx))
+             if (is_sel) fg = global_theme%focus_fg
+             max_c = min(len(this%items(idx)%text), this%width - 5)
+             call buf%put_string(this%row + i, this%col + 2, &
+                this%items(idx)%text(1:max_c), &
+                fg=fg, bg=this%bg_color, bold=(this%is_dir(idx) .or. is_sel), inverse=is_sel)
+          end if
+       end do
+       if (total > vis_rows) then
+          thumb_r = 1 + nint(real(this%scroll_offset) / real(total - vis_rows) * (vis_rows - 1))
+          call buf%put_char(this%row + thumb_r, this%col + this%width - 2, char(int(z'2503'), ucs4), &
+             fg=global_theme%focus_fg, bg=this%bg_color, bold=.true.)
+       end if
+
    end subroutine fl_draw
 
 end module M_filepicker
-#############################################################################
-#############################################################################

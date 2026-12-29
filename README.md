@@ -120,6 +120,48 @@ the exact same interactive TUI widgets as compiled Fortran programs:
 | `Ctrl+L` | Toggle monochrome (`NO_COLOR`) mode |
 | `Ctrl+S` | Save a full-canvas ANSI screenshot to `tui_capture_001.ansi` |
 | `Esc` / `Ctrl+Q` | Exit `app%run_loop()` and restore standard terminal mode |
+## Color Themes & Custom Palettes (`M_BOXES_THEME`)
+
+`M_boxes` renders using a 256-color (`38;5;N` / `48;5;N`) theme palette (`global_theme`) with explicit canvas and panel backgrounds so widgets maintain high contrast regardless of your terminal emulator's default background color.
+
+### Built-In Themes
+
+Call `set_theme(name)` in Fortran or set `M_BOXES_THEME` in your environment to select a preset:
+
+| Theme Name | Description | `canvas_bg` | `panel_bg` | `bar_bg` / `bar_fg` | `text_fg` | `value_fg` | `focus_fg` | `ok_fg` | `warn_fg` |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`dark`** *(default)* | Charcoal canvas with slate panels and gold focus | `235` | `237` | `24` / `255` | `255` | `87` | `220` | `114` | `203` |
+| **`mc`** (`classic`) | Midnight Commander / `fman` cobalt blue palette | `18` | `19` | `37` / `16` | `231` | `159` | `226` | `120` | `210` |
+| **`light`** | High-contrast daylight palette for light terminals | `254` | `255` | `25` / `255` | `16` | `24` | `130` | `28` | `160` |
+| **`terminal`** | Classic 16-color ANSI palette (`30–39` / `40–49`) | `39` | `39` | `34` / `37` | `37` | `36` | `33` | `32` | `31` |
+
+### Creating a Custom Theme via `M_BOXES_THEME`
+
+You can select a built-in theme by name or define your own palette using Fortran namelist `key=value` syntax in the `M_BOXES_THEME` environment variable:
+
+```bash
+# Select a built-in preset
+export M_BOXES_THEME="mc"
+export M_BOXES_THEME="light"
+export M_BOXES_THEME="terminal"
+
+# Override individual 256-color indices (0..255) on top of the active theme
+export M_BOXES_THEME='name="nord" canvas_bg=236 panel_bg=238 bar_bg=60 bar_fg=255 text_fg=255 value_fg=117 focus_fg=222 ok_fg=108 warn_fg=174'
+```
+
+| Field | Role in UI |
+| :--- | :--- |
+| `name` | Display label shown when cycling themes (`<= 16` chars) |
+| `canvas_bg` | Background fill color for the outer screen canvas |
+| `panel_bg` | Background fill color for widget boxes, lists, and menus |
+| `bar_bg`, `bar_fg` | Background and text colors for top/bottom status bars (`/cmd/`, `/desc/`) |
+| `text_fg` | Standard label, border, and body text color |
+| `value_fg` | Editable input text and selected dropdown value color |
+| `focus_fg` | Active border, cursor indicator, scrollbar thumb, and search match highlight |
+| `ok_fg` | Checked checkboxes, active radio buttons, and modified-field markers (`*`) |
+| `warn_fg` | Warning / destructive action accents |
+
+*(Note: Setting `NO_COLOR=1` or `M_BOXES_MONO=1`, or pressing `Ctrl+L` inside any `M_boxes` screen, overrides colors with bold/inverse monochrome attributes.)*
 
 ## Running Examples and Tests
 

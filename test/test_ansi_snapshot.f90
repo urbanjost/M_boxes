@@ -1,25 +1,3 @@
-! *A headless ANSI snapshot* that renders a multi-widget UI via |
-! app%dump_ansi(...)| and verifies the generated file's UTF-8 box-drawing
-! glyphs, ANSI SGR color/attribute codes, widget text, and post-
-! interaction visual state changes. 
-!
-! What |dump_ansi| Tests Catch That State Tests Miss
-!
-!  * *Visual Regressions*: Ensures borders (|┌|, |┐|, |╔|, |╗|), glyphs
-!    (|☑|, |◉|, |▼|, |█|), and widget labels actually land in the
-!    rendered output stream. 
-!  * *Focus & Attribute Transitions*: Confirms that cycling focus (|
-!    app%cycle_focus()|) switches borders to bold yellow double-lines (|
-!    \e[1;27;33;49m| + |╔|), and expanding a dropdown renders its popup
-!    list overlay on top of underlying widgets. 
-!  * *Clean UTF-8 + SGR Encoding*: Validates that |screen_dump_ansi|
-!    writes valid UTF-8 byte sequences and properly resets attributes (|
-!    \e[0m|) at the end of every row. 
-!
-!------------------------------------------------------------------------
-!> Headless visual regression test using screen_t%dump_ansi().
-!> Renders a form to an ANSI capture file, verifies UTF-8 glyphs, SGR color
-!> codes, focus styling, and dropdown expansion overlays, then cleans up.
 program test_ansi_snapshot
    use M_boxes
    implicit none
@@ -39,7 +17,8 @@ program test_ansi_snapshot
    character(len=:), allocatable :: ansi_blob
    integer :: idx
 
-   ! 1. Build UI, populate inputbox value, and render initial state to ANSI file
+   ! 1. Build UI, populate inputbox value, and render initial state (default "dark" theme)
+   call set_theme("dark")
    call app%load_form(form, start_row=2, start_col=3)
 
    idx = app%find_idx("user")
@@ -67,11 +46,11 @@ program test_ansi_snapshot
    call assert_contains(ansi_blob, ucs4_to_utf8(char(int(z'2588'), ucs4)), &
       "Progress bar renders filled block glyph (█)")
 
-   ! Verify rendered text & ANSI SGR escape sequences
+   ! Verify rendered text & 256-color default "dark" theme ANSI SGR escape sequences
    call assert_contains(ansi_blob, "Snapshot Test Panel", "Header text rendered")
    call assert_contains(ansi_blob, "Alice", "Initial inputbox value rendered")
-   call assert_contains(ansi_blob, char(27) // "[1;27;33;49m", &
-      "Focused border emits bold yellow SGR sequence (1;27;33;49m)")
+   call assert_contains(ansi_blob, char(27) // "[1;27;38;5;220;48;5;237m", &
+      "Focused border emits dark-theme bold gold SGR sequence (1;27;38;5;220;48;5;237m)")
    call assert_contains(ansi_blob, char(27) // "[0m", &
       "Rows terminate with SGR reset sequence ([0m)")
 
@@ -93,10 +72,19 @@ program test_ansi_snapshot
       "Expanded dropdown renders upward triangle (▲)")
    call assert_contains(ansi_blob, "MPI", "Expanded dropdown option 'MPI' rendered")
    call assert_contains(ansi_blob, "CUDA", "Expanded dropdown option 'CUDA' rendered")
-   call assert_contains(ansi_blob, char(27) // "[1;7;33;49m", &
-      "Selected dropdown item renders with inverse yellow SGR (1;7;33;49m)")
+   call assert_contains(ansi_blob, char(27) // "[1;7;38;5;220;48;5;237m", &
+      "Selected dropdown item renders with dark-theme inverse gold SGR (1;7;38;5;220;48;5;237m)")
 
-   ! 3. Remove temporary snapshot file
+   ! 3. Verify classic 16-color "terminal" theme SGR sequences
+   call set_theme("terminal")
+   if (allocated(app%widgets)) deallocate(app%widgets)
+   call app%load_form(form, start_row=2, start_col=3)
+   call app%dump_ansi(snap_file, rows=24, cols=70)
+   ansi_blob = read_file_bytes(snap_file)
+   call assert_contains(ansi_blob, char(27) // "[1;27;33;49m", &
+      "Terminal theme renders focused border with bold yellow SGR (1;27;33;49m)")
+
+   ! 4. Remove temporary snapshot file
    call delete_file(snap_file)
 
    print '(A)', "ALL ANSI SNAPSHOT TESTS PASSED."
@@ -134,8 +122,14 @@ contains
 
    subroutine assert_contains(haystack, needle, msg)
       character(len=*), intent(in) :: haystack, needle, msg
+      integer :: p, esc_p
       if (index(haystack, needle) == 0) then
          print '(A, A)', "FAIL (missing pattern): ", msg
+         p = index(haystack, ucs4_to_utf8(char(int(z'2554'), ucs4)))
+         if (p > 0) then
+            esc_p = index(haystack(1:p), char(27) // "[", back=.true.)
+            if (esc_p > 0) print '(A, A)', "  SGR before ╔: ", haystack(esc_p+1:p-1)
+         end if
          call delete_file(snap_file)
          error stop 1
       end if
