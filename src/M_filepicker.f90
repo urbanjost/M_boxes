@@ -287,7 +287,7 @@ contains
                   if (.not. show_hidden .and. clean_name(1:1) == '.') then
                      ! skip dotfile
                   else if (is_d) then
-                     if (matches_filter(clean_name(1:len_trim(clean_name)-1), pat)) then
+                     if (.not. dirs_only .or. matches_filter(clean_name(1:len_trim(clean_name)-1), pat)) then
                         if (nd < size(dirs)) then
                            nd = nd + 1
                            dirs(nd) = clean_name
@@ -457,17 +457,36 @@ contains
    end subroutine on_fp_key
 
    subroutine on_fp_up()
-      integer :: sep_pos
+      integer             :: sep_pos
       character(len=1024) :: d
       d = trim(cur_dir)
-      if (len_trim(d) > 1 .and. d(len_trim(d):len_trim(d)) == '/') then
+      if (len_trim(d) == 0 .or. trim(d) == "/") return
+      if (len_trim(d) > 1 .and. (d(len_trim(d):len_trim(d)) == '/' .or. &
+         d(len_trim(d):len_trim(d)) == '\')) then
          d = d(1:len_trim(d)-1)
       end if
-      sep_pos = scan(d, '/', back=.true.)
+      if (trim(d) == "/") return
+
+      ! Prevent Cygwin /cygdrive root enumeration hang on unmounted/network drives
+      if (len_trim(d) == 11 .and. d(1:10) == "/cygdrive/") then
+         cur_dir = "/"
+         call reload_directory(fp_app%get_value("fp_filter"))
+         return
+      end if
+
+      sep_pos = scan(d, '/\', back=.true.)
       if (sep_pos > 1) then
-         cur_dir = d(1:sep_pos-1)
+         if (sep_pos == 3 .and. d(2:2) == ':') then
+            cur_dir = d(1:3)   ! Windows drive root e.g. C:\
+         else if (d(sep_pos+1:) == "..") then
+            cur_dir = trim(d) // "/.."
+         else
+            cur_dir = d(1:sep_pos-1)
+         end if
       else if (sep_pos == 1) then
          cur_dir = d(1:1)
+      else if (trim(d) == ".") then
+         cur_dir = ".."
       else
          cur_dir = trim(d) // "/.."
       end if
@@ -623,12 +642,8 @@ contains
          if (row_hit >= 1 .and. row_hit <= vis_rows) then
             idx = this%scroll_offset + row_hit
             if (idx >= 1 .and. idx <= size(this%items)) then
-               if (this%selected == idx) then
-                  this%selected = idx
-                  if (associated(this%on_activate)) call this%on_activate()
-               else
-                  this%selected = idx
-               end if
+               this%selected = idx
+               if (associated(this%on_activate)) call this%on_activate()
                handled = .true.
             end if
          end if
@@ -644,7 +659,6 @@ contains
       vis_rows = this%height - 2
       if (vis_rows <= 0 .or. this%width <= 5) return
       if (.not. allocated(this%items)) return
-      call sync_filter_if_changed()
       total = size(this%items)
 
       do i = 1, vis_rows
@@ -655,13 +669,22 @@ contains
             if (is_sel) fg = global_theme%focus_fg
             max_c = min(len(this%items(idx)%text), this%width - 5)
             call buf%put_string(this%row + i, this%col + 2, &
+               repeat(ucs4_" ", this%width - 4), fg=fg, bg=this%bg_color, inverse=is_sel)
+            call buf%put_string(this%row + i, this%col + 2, &
                this%items(idx)%text(1:max_c), &
                fg=fg, bg=this%bg_color, bold=(this%is_dir(idx) .or. is_sel), inverse=is_sel)
+         else
+            call buf%put_string(this%row + i, this%col + 2, &
+               repeat(ucs4_" ", this%width - 4), fg=this%fg_color, bg=this%bg_color)
          end if
       end do
       if (total > vis_rows) then
+         do i = 1, vis_rows
+            call buf%put_char(this%row + i, this%col + this%width - 2, char(int(z'2502'), ucs4), &
+               fg=this%fg_color, bg=this%bg_color)
+         end do
          thumb_r = 1 + nint(real(this%scroll_offset) / real(total - vis_rows) * (vis_rows - 1))
-         call buf%put_char(this%row + thumb_r, this%col + this%width - 2, char(int(z'2503'), ucs4), &
+         call buf%put_char(this%row + thumb_r, this%col + this%width - 2, char(int(z'2588'), ucs4), &
             fg=global_theme%focus_fg, bg=this%bg_color, bold=.true.)
       end if
 
