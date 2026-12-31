@@ -66,6 +66,8 @@ program tui_log
 
    if (specified('title') .and. len_trim(sget('title')) > 0) then
       title_str = trim(sget('title'))
+   else if (size(unnamed).eq. 0)then
+      title_str = 'stdin'
    else if (size(unnamed) == 1 .and. trim(unnamed(1)) /= '-') then
       title_str = trim(unnamed(1))
    else if (size(unnamed) > 1) then

@@ -188,7 +188,7 @@ contains
       character(len=:), allocatable :: s
       integer :: py, pm, pd, ph, pmi, ps, ios
 
-      s = trim(adjustl(str))
+      s = trim(adjustl(str))//repeat(' ',20)
       if (len(s) >= 10 .and. s(5:5) == '-' .and. s(8:8) == '-') then
          read(s(1:4), *, iostat=ios) py
          if (ios == 0 .and. py >= 1 .and. py <= 9999) y = py
