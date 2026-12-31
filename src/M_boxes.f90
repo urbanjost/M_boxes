@@ -512,11 +512,13 @@ contains
          end do
          if (pos > n) exit
          chunk_end = min(n, pos + max_width - 1)
-         if (chunk_end < n .and. text(chunk_end+1:chunk_end+1) /= ucs4_" ") then
-            do break_pos = chunk_end, pos, -1
-               if (text(break_pos:break_pos) == ucs4_" ") exit
-            end do
-            if (break_pos > pos) chunk_end = break_pos - 1
+         if (chunk_end < n) then
+            if (text(chunk_end+1:chunk_end+1) /= ucs4_" ") then
+               do break_pos = chunk_end, pos, -1
+                  if (text(break_pos:break_pos) == ucs4_" ") exit
+               end do
+               if (break_pos > pos) chunk_end = break_pos - 1
+            end if
          end if
          cnt = cnt + 1
          if (cnt > size(temp)) then
