@@ -507,7 +507,8 @@ contains
       allocate(temp(n / max(1, max_width) + 4))
       cnt = 0; pos = 1
       do while (pos <= n)
-         do while (pos <= n .and. text(pos:pos) == ucs4_" ")
+         do while (pos <= n)
+            if (text(pos:pos) /= ucs4_" ") exit
             pos = pos + 1
          end do
          if (pos > n) exit
@@ -2245,21 +2246,24 @@ contains
          else
             pos = 1
             do while (pos <= len(line))
-               do while (pos <= len(line) .and. line(pos:pos) == ucs4_" ")
+               do while (pos <= len(line))
+                  if (line(pos:pos) /= ucs4_" ") exit
                   pos = pos + 1
                end do
                if (pos > len(line)) exit
                cur_col = c + pos - 1
-               if (pos + 2 <= len(line) .and. line(pos:pos) == ucs4_"[" .and. line(pos+2:pos+2) == ucs4_"]" .and. &
-                  (line(pos+1:pos+1) == ucs4_" " .or. line(pos+1:pos+1) == ucs4_"x" .or. line(pos+1:pos+1) == ucs4_"X")) then
-                  seg_end = find_multi_space(line, pos + 4)
-                  lbl = trim(adjustl(line(pos+3:seg_end)))
-                  id_str = to_lower_ucs4(lbl)
-                  call cb%init(row=r, col=cur_col, width=len(lbl)+8, label=lbl, &
-                     checked=(line(pos+1:pos+1) == ucs4_"x" .or. line(pos+1:pos+1) == ucs4_"X"), id=id_str)
-                  call this%add_widget(cb)
-                  pos = seg_end + 1
-                  cycle
+               if (pos + 2 <= len(line)) then
+                  if (line(pos:pos) == ucs4_"[" .and. line(pos+2:pos+2) == ucs4_"]" .and. &
+                     (line(pos+1:pos+1) == ucs4_" " .or. line(pos+1:pos+1) == ucs4_"x" .or. line(pos+1:pos+1) == ucs4_"X")) then
+                     seg_end = find_multi_space(line, pos + 4)
+                     lbl = trim(adjustl(line(pos+3:seg_end)))
+                     id_str = to_lower_ucs4(lbl)
+                     call cb%init(row=r, col=cur_col, width=len(lbl)+8, label=lbl, &
+                        checked=(line(pos+1:pos+1) == ucs4_"x" .or. line(pos+1:pos+1) == ucs4_"X"), id=id_str)
+                     call this%add_widget(cb)
+                     pos = seg_end + 1
+                     cycle
+                  end if
                end if
                p1 = index(line(pos:), ucs4_"[")
                if (p1 > 0) p1 = pos + p1 - 1
@@ -2271,7 +2275,8 @@ contains
                      p2 = scan(line(pos:seg_end), ucs4_":", back=.true.)
                      if (p2 > 0) then
                         p2 = pos + p2 - 1
-                        do while (p2 > pos .and. line(p2-1:p2-1) /= ucs4_" ")
+                        do while (p2 > pos)
+                           if (line(p2-1:p2-1) == ucs4_" ") exit
                            p2 = p2 - 1
                         end do
                         if (p2 > pos) seg_end = p2 - 1
@@ -2962,6 +2967,7 @@ contains
       namelist /theme/ name, canvas_bg, panel_bg, bar_bg, bar_fg, &
          text_fg, value_fg, focus_fg, ok_fg, warn_fg
 
+      theme_env_checked = .true.
       if (index(spec, '=') > 0) then
          ! Start from current theme defaults, then override via namelist
          name = global_theme%name

@@ -231,14 +231,15 @@ contains
       if (pos <= len(str)) ok = .false.
       if (.not. ok) val = 0.0_wp
    end subroutine eval_expr
-
    subroutine skip_ws(s, p)
       character(len=*), intent(in) :: s
       integer, intent(inout)       :: p
-      do while (p <= len(s) .and. s(p:p) == ' ')
+      do while (p <= len(s))
+         if (s(p:p) /= ' ') exit
          p = p + 1
       end do
    end subroutine skip_ws
+
 
    recursive function parse_add_sub(s, p, ok) result(v)
       character(len=*), intent(in) :: s
@@ -291,10 +292,12 @@ contains
       real(wp)                     :: v, rhs
       v = parse_unary(s, p, ok)
       call skip_ws(s, p)
-      if (ok .and. p <= len(s) .and. s(p:p) == '^') then
-         p = p + 1
-         rhs = parse_pow(s, p, ok)
-         v = v ** rhs
+      if (ok .and. p <= len(s)) then
+         if (s(p:p) == '^') then
+            p = p + 1
+            rhs = parse_pow(s, p, ok)
+            v = v ** rhs
+         end if
       end if
    end function parse_pow
 
@@ -304,15 +307,18 @@ contains
       logical, intent(inout)       :: ok
       real(wp)                     :: v
       call skip_ws(s, p)
-      if (p <= len(s) .and. s(p:p) == '+') then
-         p = p + 1
-         v = parse_unary(s, p, ok)
-      else if (p <= len(s) .and. s(p:p) == '-') then
-         p = p + 1
-         v = -parse_unary(s, p, ok)
-      else
-         v = parse_atom(s, p, ok)
+      if (p <= len(s)) then
+         if (s(p:p) == '+') then
+            p = p + 1
+            v = parse_unary(s, p, ok)
+            return
+         else if (s(p:p) == '-') then
+            p = p + 1
+            v = -parse_unary(s, p, ok)
+            return
+         end if
       end if
+      v = parse_atom(s, p, ok)
    end function parse_unary
 
    recursive function parse_atom(s, p, ok) result(v)
@@ -329,8 +335,12 @@ contains
          p = p + 1
          v = parse_add_sub(s, p, ok)
          call skip_ws(s, p)
-         if (p <= len(s) .and. s(p:p) == ')') then
-            p = p + 1
+         if (p <= len(s)) then
+            if (s(p:p) == ')') then
+               p = p + 1
+            else
+               ok = .false.
+            end if
          else
             ok = .false.
          end if
@@ -341,7 +351,9 @@ contains
                p = p + 1
             else if ((s(p:p) == 'e' .or. s(p:p) == 'E') .and. p > start_p) then
                p = p + 1
-               if (p <= len(s) .and. (s(p:p) == '+' .or. s(p:p) == '-')) p = p + 1
+               if (p <= len(s)) then
+                  if (s(p:p) == '+' .or. s(p:p) == '-') p = p + 1
+               end if
             else
                exit
             end if
@@ -604,5 +616,3 @@ contains
       call app%quit()
    end subroutine on_quit
 end program scalc
-
-

@@ -324,14 +324,19 @@ contains
                expr_buf = expr_buf(1:L-1)
             end if
          end if
+
        case ("n_SIGN")
          e_pos = index(expr_buf, "E")
          if (e_pos > 0) then
             ! Toggle exponent sign if editing exponent
-            if (e_pos < len_trim(expr_buf) .and. expr_buf(e_pos+1:e_pos+1) == "-") then
-               expr_buf = expr_buf(1:e_pos) // expr_buf(e_pos+2:)
+            if (e_pos < len_trim(expr_buf)) then
+               if (expr_buf(e_pos+1:e_pos+1) == "-") then
+                  expr_buf = expr_buf(1:e_pos) // expr_buf(e_pos+2:)
+               else
+                  expr_buf = expr_buf(1:e_pos) // "-" // expr_buf(e_pos+1:)
+               end if
             else
-               expr_buf = expr_buf(1:e_pos) // "-" // expr_buf(e_pos+1:)
+               expr_buf = expr_buf(1:e_pos) // "-"
             end if
          else if (trim(expr_buf) /= "0") then
             if (expr_buf(1:1) == "-") then
@@ -340,6 +345,7 @@ contains
                expr_buf = "-" // trim(expr_buf)
             end if
          end if
+
        case ("n_DOT")
          if (reset_on_next) then
             expr_buf = "0."; reset_on_next = .false.

@@ -393,18 +393,22 @@ contains
       ns = len(str); np = len(pat)
       s = 1; p = 1; star_p = 0; match_s = 1
       do while (s <= ns)
-         if (p <= np .and. (pat(p:p) == '?' .or. pat(p:p) == str(s:s))) then
-            s = s + 1; p = p + 1
-         else if (p <= np .and. pat(p:p) == '*') then
-            star_p = p; match_s = s; p = p + 1
-         else if (star_p > 0) then
+         if (p <= np) then
+            if (pat(p:p) == '?' .or. pat(p:p) == str(s:s)) then
+               s = s + 1; p = p + 1; cycle
+            else if (pat(p:p) == '*') then
+               star_p = p; match_s = s; p = p + 1; cycle
+            end if
+         end if
+         if (star_p > 0) then
             p = star_p + 1; match_s = match_s + 1; s = match_s
          else
             glob_match = .false.
             return
          end if
       end do
-      do while (p <= np .and. pat(p:p) == '*')
+      do while (p <= np)
+         if (pat(p:p) /= '*') exit
          p = p + 1
       end do
       glob_match = (p > np)
