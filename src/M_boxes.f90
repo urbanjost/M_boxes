@@ -2023,7 +2023,7 @@ contains
       integer, intent(in)            :: unit_num
       logical, intent(in)            :: full_redraw
       integer                        :: r, c, vr, vc, out_rows, out_cols, max_vr, max_vc
-      integer                        :: last_r, last_c, cur_fg, cur_bg, b_code, inv_code, actual_bg, thumb_pos
+      integer                        :: last_r, last_c, cur_fg, cur_bg, b_code, inv_code, thumb_pos
       logical                        :: cur_bold, cur_inv, need_diff, changed, attr_changed
       type(cell_t)                   :: cell, prev_cell
 

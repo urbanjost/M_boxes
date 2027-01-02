@@ -128,8 +128,9 @@ contains
       call app%add_widget(header_lbl)
       app%widgets(size(app%widgets))%item%bg_color = global_theme%canvas_bg
 
-      call edit_box%init(row=2, col=2, width=78, title=prompt, fg_color=global_theme%ok_fg, id="display")
-      call app%add_widget(edit_box)
+        call edit_box%init(row=2, col=2, width=78, title=prompt, fg_color=global_theme%ok_fg, id="display")
+        if (present(secret)) edit_box%secret = secret
+        call app%add_widget(edit_box)
 
       ! Load UCS-4 initial value directly so ↵ glyphs survive
       disp_idx = app%find_idx("display")
@@ -213,7 +214,7 @@ contains
 
       character(len=10), parameter :: r4_n = 'zxcvbnm,./'
       character(len=10), parameter :: r4_s = 'ZXCVBNM<>?'
-      character(len=10), parameter :: r4_m = "~<>[].,'!?'"
+      character(len=10), parameter :: r4_m = "~<>[].,'!?"
       integer :: i, col_pos
 
       ! Row 1: ` 1-0 - = Backspace
